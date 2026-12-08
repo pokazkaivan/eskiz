@@ -34,9 +34,14 @@ test('документи, 404, SEO-файли', async ({ page, request }) => {
   await page.goto('/terms/');
   await expect(page.locator('h1')).toHaveText('Умови користування');
   const robots = await (await request.get('/robots.txt')).text();
-  // Бета закрита від пошуковиків, прод — відкритий.
-  if (isBeta()) expect(robots).toContain('Disallow: /\n');
-  else expect(robots).toContain('Sitemap:');
+  // До релізу (без VITE_INDEXING=on) і на беті сайт закритий від пошуковиків.
+  const indexable = !isBeta() && process.env.VITE_INDEXING === 'on';
+  if (indexable) expect(robots).toContain('Sitemap:');
+  else {
+    expect(robots).toContain('Disallow: /\n');
+    await page.goto('/');
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  }
   const sm = await (await request.get('/sitemap.xml')).text();
   expect(sm).toContain('/privacy/');
   expect((await request.get('/og.png')).ok()).toBeTruthy();
