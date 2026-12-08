@@ -7,7 +7,7 @@ let outDir = 'dist';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   // Адреса сайту: змінна VITE_SITE_URL має пріоритет (задайте її, коли підключите власний домен).
-  const DEFAULT_SITES = { production: 'https://eskiz-board.vercel.app', beta: 'https://eskiz-board-beta.vercel.app' };
+  const DEFAULT_SITES = { production: 'https://eskiz.me', beta: 'https://beta.eskiz.me' };
   const site = (env.VITE_SITE_URL
     || (process.env.VERCEL_GIT_COMMIT_REF === 'beta' ? DEFAULT_SITES.beta
       : process.env.VERCEL_ENV === 'production' ? DEFAULT_SITES.production
