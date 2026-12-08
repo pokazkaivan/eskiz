@@ -1,0 +1,8 @@
+.doc{max-width:760px;margin:0 auto;padding:clamp(32px,6vw,72px) max(4vw,16px) 80px;background:var(--bg)}
+.doc h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:0 0 8px}
+.doc .upd{color:var(--mut);margin:0 0 32px}
+.doc h2{font-size:21px;margin:32px 0 8px}
+.doc p,.doc li{max-width:68ch}
+.doc ul{padding-left:22px}
+.nf{min-height:70vh;display:grid;place-items:center;text-align:center;padding:40px 16px}
+.nf h1{font-size:clamp(36px,6vw,60px);margin:0 0 10px}.nf p{color:var(--mut);margin:0 0 24px}

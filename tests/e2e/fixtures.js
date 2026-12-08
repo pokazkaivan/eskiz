@@ -1,0 +1,98 @@
+// Спільний мок-сервер для e2e: кілька браузерних контекстів = кілька пристроїв одного користувача.
+import { test as base, expect } from '@playwright/test';
+
+export function createMockServer() {
+  const users = new Map(); // email -> {id, password, confirmed}
+  const boards = new Map(); // uid -> Map
+  const settings = new Map();
+  const events = [];
+  let seq = 0;
+  const ub = (uid) => boards.get(uid) || (boards.set(uid, new Map()), boards.get(uid));
+  const need = (a) => { if (!a.uid) throw new Error('not authenticated'); };
+  const ops = {
+    signUp({ email, password }) {
+      if (users.has(email)) throw new Error('User already registered');
+      users.set(email, { id: 'u' + users.size + Math.random().toString(36).slice(2, 6), password, confirmed: false });
+      return { confirmed: false };
+    },
+    signIn({ email, password }) {
+      const u = users.get(email);
+      if (!u || u.password !== password) throw new Error('Invalid login credentials');
+      if (!u.confirmed) throw new Error('Email not confirmed');
+      return { id: u.id, email };
+    },
+    magicLink() { return true; },
+    resetPassword() { return true; },
+    updatePassword(a) { need(a); for (const u of users.values()) if (u.id === a.uid) u.password = a.password; return true; },
+    deleteAccount(a) { need(a); for (const [e, u] of users) if (u.id === a.uid) users.delete(e); boards.delete(a.uid); settings.delete(a.uid); return true; },
+    listBoards(a) { need(a); return [...ub(a.uid).values()].sort((x, y) => x.position - y.position); },
+    getBoard(a) { need(a); return ub(a.uid).get(a.id) || null; },
+    saveBoard(a) {
+      need(a);
+      const m = ub(a.uid), cur = m.get(a.b.id);
+      if (cur && cur.ts > a.b.ts) return false;
+      const row = { id: a.b.id, name: a.b.name, position: a.b.position, data: a.b.data, deleted: !!a.b.deleted, ts: a.b.ts };
+      m.set(row.id, row);
+      events.push({ seq: ++seq, uid: a.uid, kind: 'board', row });
+      return true;
+    },
+    getSettings(a) { need(a); return settings.get(a.uid) || null; },
+    saveSettings(a) {
+      need(a);
+      const cur = settings.get(a.uid);
+      if (cur && cur.ts > a.s.ts) return false;
+      settings.set(a.uid, a.s);
+      events.push({ seq: ++seq, uid: a.uid, kind: 'settings', row: a.s });
+      return true;
+    },
+    events(a) { return events.filter((e) => e.uid === a.uid && e.seq > a.since); },
+  };
+  return {
+    users, boards, settings,
+    confirm(email) { users.get(email).confirmed = true; },
+    addUser(email, password = 'password123') { ops.signUp({ email, password }); users.get(email).confirmed = true; return users.get(email).id; },
+    handle(op, json) {
+      try { return JSON.stringify({ ok: ops[op](JSON.parse(json)) }); } catch (e) { return JSON.stringify({ error: e.message }); }
+    },
+  };
+}
+
+export async function device(browser, server, opts = {}) {
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 800 }, acceptDownloads: true });
+  const state = { offline: false };
+  await ctx.exposeFunction('__mockcall', (op, a) => server.handle(op, a));
+  await ctx.exposeFunction('__mockoff', () => state.offline);
+  await ctx.addInitScript(() => { window.__mock = { call: (o, a) => window.__mockcall(o, a), offline: () => window.__mockoff() }; });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  return {
+    ctx, page, errors,
+    setOffline: async (v) => { state.offline = v; await page.evaluate((x) => window.dispatchEvent(new Event(x ? 'offline' : 'online')), v); },
+    close: () => ctx.close(),
+  };
+}
+
+export async function login(page, email, password = 'password123') {
+  await page.goto('/app/#signin');
+  await page.fill('#aemail', email);
+  await page.fill('#apass', password);
+  await page.click('#aform button[type=submit]');
+  await expect(page.locator('#auth')).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/booting/);
+}
+
+/** Створити картку інструментом «Картка» і вписати текст. */
+export async function makeCard(page, x, y, text, w = 240, h = 160) {
+  await page.keyboard.press('Digit1');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + w, y + h, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.type(text);
+  await page.mouse.click(1200, 120);
+}
+
+export const test = base.extend({ server: async ({}, use) => use(createMockServer()) });
+export { expect };

@@ -1,0 +1,69 @@
+// Адаптер Supabase: авторизація за email, таблиці boards / user_settings, realtime.
+import { createClient } from '@supabase/supabase-js';
+
+import { humanError } from './errors.js';
+export { humanError };
+
+const rowToBoard = (r) => ({ id: r.id, name: r.name, position: r.position, data: r.data || {}, deleted: !!r.deleted, ts: Number(r.client_updated_at) || 0 });
+const userOf = (s) => (s && s.user ? { id: s.user.id, email: s.user.email } : null);
+
+export function createSupabaseBackend(url, key) {
+  const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const redirect = () => location.origin + '/app/';
+  const check = ({ error, data }) => { if (error) throw error; return data; };
+
+  return {
+    kind: 'supabase',
+    humanError,
+    async getUser() {
+      const { data } = await sb.auth.getSession();
+      return userOf(data.session);
+    },
+    onAuth(cb) {
+      const { data } = sb.auth.onAuthStateChange((ev, session) => cb(ev, userOf(session)));
+      return () => data.subscription.unsubscribe();
+    },
+    async signUp(email, password) {
+      const d = check(await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect() } }));
+      // Supabase не розкриває, чи пошта вже зайнята: повертає користувача без identities.
+      if (d.user && Array.isArray(d.user.identities) && d.user.identities.length === 0) throw new Error('User already registered');
+      return { needsConfirm: !d.session };
+    },
+    async signIn(email, password) { check(await sb.auth.signInWithPassword({ email, password })); },
+    async magicLink(email) { check(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect(), shouldCreateUser: true } })); },
+    async resetPassword(email) { check(await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect() })); },
+    async updatePassword(password) { check(await sb.auth.updateUser({ password })); },
+    async signOut() { await sb.auth.signOut(); },
+    async deleteAccount() { check(await sb.rpc('delete_account')); await sb.auth.signOut({ scope: 'local' }); },
+
+    async listBoards() {
+      const rows = check(await sb.from('boards').select('id,name,position,data,deleted,client_updated_at').order('position'));
+      return rows.map(rowToBoard);
+    },
+    async getBoard(id) {
+      const rows = check(await sb.from('boards').select('id,name,position,data,deleted,client_updated_at').eq('id', id).limit(1));
+      return rows[0] ? rowToBoard(rows[0]) : null;
+    },
+    async saveBoard(b) {
+      return !!check(await sb.rpc('save_board', { p_id: b.id, p_name: b.name, p_position: b.position, p_data: b.data, p_ts: b.ts, p_deleted: !!b.deleted }));
+    },
+    async getSettings() {
+      const rows = check(await sb.from('user_settings').select('prefs,log,client_updated_at').limit(1));
+      return rows[0] ? { prefs: rows[0].prefs, log: rows[0].log, ts: Number(rows[0].client_updated_at) || 0 } : null;
+    },
+    async saveSettings(s) {
+      return !!check(await sb.rpc('save_settings', { p_prefs: s.prefs, p_log: s.log, p_ts: s.ts }));
+    },
+    subscribe(userId, { onBoard, onSettings, onStatus }) {
+      const ch = sb.channel('eskiz-' + userId)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'boards', filter: 'user_id=eq.' + userId }, (p) => {
+          if (p.new && p.new.id) onBoard(rowToBoard(p.new));
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_settings', filter: 'user_id=eq.' + userId }, (p) => {
+          if (p.new) onSettings({ prefs: p.new.prefs, log: p.new.log, ts: Number(p.new.client_updated_at) || 0 });
+        })
+        .subscribe((status) => onStatus(status === 'SUBSCRIBED' ? 'live' : status === 'CLOSED' ? 'closed' : 'error'));
+      return () => sb.removeChannel(ch);
+    },
+  };
+}

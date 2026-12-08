@@ -1,0 +1,44 @@
+import { test, expect } from './fixtures.js';
+
+test('лендінг: зміст, посилання, живі картки, без помилок', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto('/');
+  await expect(page.locator('h1')).toContainText('на одному полотні');
+  await expect(page.locator('a[href="/app/#signup"]').first()).toBeVisible();
+  await expect(page.locator('#faq details')).toHaveCount(7);
+  const card = page.locator('.dcard').first();
+  const before = await card.boundingBox();
+  await page.mouse.move(before.x + 60, before.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 160, before.y + 70, { steps: 5 });
+  await page.mouse.up();
+  const after = await card.boundingBox();
+  expect(after.x - before.x).toBeGreaterThan(60);
+  await page.locator('#faq summary').first().click();
+  await expect(page.locator('#faq details').first()).toHaveAttribute('open', '');
+  expect(errors).toEqual([]);
+});
+
+test('лендінг на телефоні не має горизонтальної прокрутки', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  const w = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(w).toBeLessThanOrEqual(360);
+});
+
+test('документи, 404, SEO-файли', async ({ page, request }) => {
+  await page.goto('/privacy/');
+  await expect(page.locator('h1')).toHaveText('Політика конфіденційності');
+  await page.goto('/terms/');
+  await expect(page.locator('h1')).toHaveText('Умови користування');
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toContain('Sitemap:');
+  const sm = await (await request.get('/sitemap.xml')).text();
+  expect(sm).toContain('/privacy/');
+  expect((await request.get('/og.png')).ok()).toBeTruthy();
+  expect((await request.get('/manifest.webmanifest')).ok()).toBeTruthy();
+  await page.goto('/404.html');
+  await expect(page.locator('h1')).toHaveText('Такої сторінки немає');
+});

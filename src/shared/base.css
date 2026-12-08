@@ -1,0 +1,26 @@
+/* Спільні токени Ескізу: папір, чорні картки, шість стікерних кольорів, шрифт Onest. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f6f3,#121214);--dot:light-dark(#cfcfc9,#303036);--ink:light-dark(#17171a,#ececef);--mut:light-dark(#66666d,#a0a0a9);
+  --panel:light-dark(#fff,#1e1e22);--line:light-dark(#e4e4df,#303036);--hov:light-dark(#f0f0ec,#2a2a30);--acc:#3b6cff;--bad:#e5484d;--good:#2fb355;
+  --card0:light-dark(#1b1b1e,#2c2c31);--sh:0 10px 30px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.08);
+  --font:Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font)}
+button,input,textarea,select{font:inherit;color:inherit}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.logo{width:30px;height:30px;border-radius:9px;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+.logo svg{width:18px;height:18px}
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--hov)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover{opacity:.9}
+.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.c-k{background:var(--card0);color:#f3f3f4;--cbg:var(--card0)}
+.c-y{background:#ffd84d;color:#2a2205;--cbg:#ffd84d}.c-o{background:#ffa463;color:#2b1506;--cbg:#ffa463}
+.c-p{background:#ff9cc6;color:#2d0a19;--cbg:#ff9cc6}.c-v{background:#bfa9ff;color:#1b1033;--cbg:#bfa9ff}
+.c-b{background:#82c2ff;color:#061a2e;--cbg:#82c2ff}.c-g{background:#8fe0a0;color:#08240f;--cbg:#8fe0a0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

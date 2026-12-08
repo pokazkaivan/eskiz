@@ -1,0 +1,32 @@
+# Автоматично підтягує кожну зміну з main у beta, щоб бета завжди містила актуальний прод.
+# Якщо злиття конфліктує, створюється issue — конфлікт треба вирішити вручну.
+name: Sync main → beta
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: write, issues: write }
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Merge main into beta
+        run: |
+          git config user.name "eskiz-bot"
+          git config user.email "eskiz-bot@users.noreply.github.com"
+          git fetch origin beta
+          git checkout beta
+          if git merge --no-edit origin/main; then
+            git push origin beta
+          else
+            git merge --abort
+            echo "CONFLICT=1" >> "$GITHUB_ENV"
+          fi
+      - name: Report conflict
+        if: env.CONFLICT == '1'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo,
+              title: 'Конфлікт злиття main → beta', body: 'Автоматичне злиття main у beta не вдалося. Виконайте локально: `git checkout beta && git merge main`, вирішіть конфлікти й запуште.' });
