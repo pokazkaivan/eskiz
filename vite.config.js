@@ -6,7 +6,13 @@ import { writeFileSync } from 'node:fs';
 let outDir = 'dist';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const site = (env.VITE_SITE_URL || 'http://localhost:5173').replace(/\/$/, '');
+  // Адреса сайту: змінна VITE_SITE_URL має пріоритет (задайте її, коли підключите власний домен).
+  const DEFAULT_SITES = { production: 'https://eskiz-board.vercel.app', beta: 'https://eskiz-board-beta.vercel.app' };
+  const site = (env.VITE_SITE_URL
+    || (process.env.VERCEL_GIT_COMMIT_REF === 'beta' ? DEFAULT_SITES.beta
+      : process.env.VERCEL_ENV === 'production' ? DEFAULT_SITES.production
+      : process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL
+      : 'http://localhost:5173')).replace(/\/$/, '');
   process.env.VITE_SITE_URL = site;
   process.env.VITE_CONTACT_EMAIL = env.VITE_CONTACT_EMAIL || 'hello@' + new URL(site).hostname;
   process.env.VITE_LEGAL_NAME = env.VITE_LEGAL_NAME || 'власник сервісу «Ескіз»';
