@@ -607,6 +607,14 @@ export function createEditor({ onChange, onPersist, onIdle }) {
       if (!$('#bmenu').hidden) boardsMenu();
     },
     isBusy: (id) => !!S && id === S.current && (!!editing || !!g),
+    /** Прибрати дошки з екрана (після виходу чи видалення акаунта), щоб нічого не лишилось у сторінці. */
+    unload() {
+      editing = null; g = null; sel = null; S = null;
+      cardsEl.innerHTML = ''; ink.innerHTML = ''; marks.innerHTML = '';
+      $('#bname').textContent = ''; $('#ctx').hidden = true; $('#empty').hidden = true;
+      hidePops();
+      for (const k in hist) delete hist[k];
+    },
     flushEdit: commitEdit,
   };
   return api;
