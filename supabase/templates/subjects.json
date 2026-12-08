@@ -1,0 +1,6 @@
+{
+ "confirmation": "{{ if and .Data.lang (eq .Data.lang \"en\") }}Confirm your email for Eskiz{{ else }}Підтвердіть пошту в Ескізі{{ end }}",
+ "magic_link": "{{ if and .Data.lang (eq .Data.lang \"en\") }}Sign in to Eskiz{{ else }}Вхід в Ескіз{{ end }}",
+ "recovery": "{{ if and .Data.lang (eq .Data.lang \"en\") }}Reset your Eskiz password{{ else }}Новий пароль для Ескізу{{ end }}",
+ "email_change": "{{ if and .Data.lang (eq .Data.lang \"en\") }}Confirm your new email for Eskiz{{ else }}Підтвердіть нову пошту в Ескізі{{ end }}"
+}
