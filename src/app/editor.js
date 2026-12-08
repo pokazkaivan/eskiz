@@ -571,6 +571,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     get state() { return S; },
     board: B, findCard, cardEl, render, toast, dialog, hidePops, dirty, checkpoint, select, openBoard, createBoard,
     centerOn, setTool, toWorld, fit, on, esc, uid, exportJSON, print,
+    /** Відкрити меню дошок з полем перейменування. */
+    renameBoard(id) { hidePops(); $('#bmenu').hidden = false; boardsMenu(id); },
     get tool() { return tool; },
     get selected() { return sel; },
     world, stage,

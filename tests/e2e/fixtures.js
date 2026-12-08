@@ -1,5 +1,6 @@
 // Спільний мок-сервер для e2e: кілька браузерних контекстів = кілька пристроїв одного користувача.
 import { test as base, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 export function createMockServer() {
   const users = new Map(); // email -> {id, password, confirmed}
@@ -82,6 +83,20 @@ export async function login(page, email, password = 'password123') {
   await expect(page.locator('#auth')).toBeHidden();
   await expect(page.locator('body')).not.toHaveClass(/booting/);
 }
+
+/** Нова дошка з назвою. Працює і в проді, і в беті (де спершу пропонується шаблон). */
+export async function newBoard(page, name) {
+  await page.click('#bbtn');
+  await page.click('[data-act=new]');
+  const empty = page.locator('#dlgf button:has-text("Порожня")');
+  if (await empty.isVisible().catch(() => false)) await empty.click();
+  await page.locator('#bmenu input').waitFor();
+  if (name) await page.fill('#bmenu input', name);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+}
+
+export const isBeta = () => { try { return /VITE_CHANNEL=beta/.test(readFileSync('.env.e2e', 'utf8')); } catch { return false; } };
 
 /** Створити картку інструментом «Картка» і вписати текст. */
 export async function makeCard(page, x, y, text, w = 240, h = 160) {

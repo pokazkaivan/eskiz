@@ -1,13 +1,10 @@
-import { test, expect, makeCard } from './fixtures.js';
+import { test, expect, makeCard, newBoard } from './fixtures.js';
 import { readFileSync } from 'node:fs';
 
 async function freshBoard(page) {
   await page.goto('/app/#guest');
   await expect(page.locator('body')).not.toHaveClass(/booting/);
-  await page.click('#bbtn');
-  await page.click('[data-act=new]');
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Escape');
+  await newBoard(page);
   await expect(page.locator('#empty')).toBeVisible();
 }
 

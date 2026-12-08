@@ -1,15 +1,11 @@
-import { test, expect, device, login, makeCard } from './fixtures.js';
+import { test, expect, device, login, makeCard, newBoard } from './fixtures.js';
 
 test('два пристрої: зміни приходять у реальному часі, офлайн-правки доходять після відновлення', async ({ browser, server }) => {
   server.addUser('sync@x.ua');
   const pc = await device(browser, server), tab = await device(browser, server, { viewport: { width: 1024, height: 768 } });
   await login(pc.page, 'sync@x.ua');
   // Нова дошка на ПК: перша правка відправляє в акаунт і її, і демо-дошку.
-  await pc.page.click('#bbtn');
-  await pc.page.click('[data-act=new]');
-  await pc.page.fill('#bmenu input', 'Робоча');
-  await pc.page.keyboard.press('Enter');
-  await pc.page.keyboard.press('Escape');
+  await newBoard(pc.page, 'Робоча');
   await makeCard(pc.page, 420, 300, 'З ПК', 200, 120);
   await expect(pc.page.locator('#sync')).toHaveAttribute('data-s', 'synced');
 
@@ -33,10 +29,8 @@ test('два пристрої: зміни приходять у реальном
   await expect(pc.page.locator('.card', { hasText: 'Офлайн-нотатка' })).toBeVisible({ timeout: 8000 });
 
   // Нова дошка й видалення синхронізуються.
+  await newBoard(pc.page, 'Спільна');
   await pc.page.click('#bbtn');
-  await pc.page.click('[data-act=new]');
-  await pc.page.fill('#bmenu input', 'Спільна');
-  await pc.page.keyboard.press('Enter');
   await tab.page.click('#bbtn');
   await expect(tab.page.locator('.bn', { hasText: 'Спільна' })).toBeVisible({ timeout: 5000 });
   await pc.page.locator('.bi.on [data-act=del]').click();
@@ -56,10 +50,7 @@ test('гостьові дошки переносяться в акаунт пі�
   const { page } = d;
   await page.goto('/app/#guest');
   await expect(page.locator('body')).not.toHaveClass(/booting/);
-  await page.click('#bbtn');
-  await page.click('[data-act=new]');
-  await page.fill('#bmenu input', 'Гостьова');
-  await page.keyboard.press('Enter');
+  await newBoard(page, 'Гостьова');
   await makeCard(page, 400, 300, 'нотатка гостя');
   await page.click('#gbanner [data-a=in]');
   await page.fill('#aemail', 'guest@x.ua');
