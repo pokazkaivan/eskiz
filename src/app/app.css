@@ -146,3 +146,4 @@ body:not(.booting) #boot{display:none}
   .card,.c-k,.c-y,.c-o,.c-p,.c-v,.c-b,.c-g{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none}
   .card.sel{outline:0}
 }
+.mrow2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px;font-size:14px;color:var(--mut)}

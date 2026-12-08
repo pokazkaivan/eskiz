@@ -29,10 +29,14 @@ test('лендінг на телефоні не має горизонтальн�
 });
 
 test('документи, 404, SEO-файли', async ({ page, request }) => {
-  await page.goto('/privacy/');
+  await page.goto('/uk/privacy/');
   await expect(page.locator('h1')).toHaveText('Політика конфіденційності');
-  await page.goto('/terms/');
+  await page.goto('/uk/terms/');
   await expect(page.locator('h1')).toHaveText('Умови користування');
+  await page.goto('/privacy/');
+  await expect(page.locator('h1')).toHaveText('Privacy Policy');
+  await page.goto('/terms/');
+  await expect(page.locator('h1')).toHaveText('Terms of Use');
   const robots = await (await request.get('/robots.txt')).text();
   // До релізу (без VITE_INDEXING=on) і на беті сайт закритий від пошуковиків.
   const indexable = !isBeta() && process.env.VITE_INDEXING === 'on';
@@ -44,8 +48,9 @@ test('документи, 404, SEO-файли', async ({ page, request }) => {
   }
   const sm = await (await request.get('/sitemap.xml')).text();
   expect(sm).toContain('/privacy/');
+  expect(sm).toContain('/uk/terms/');
   expect((await request.get('/og.png')).ok()).toBeTruthy();
   expect((await request.get('/manifest.webmanifest')).ok()).toBeTruthy();
   await page.goto('/404.html');
-  await expect(page.locator('h1')).toHaveText('Такої сторінки немає');
+  await expect(page.locator('h1')).toHaveText('Page not found');
 });

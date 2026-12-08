@@ -24,3 +24,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .c-p{background:#ff9cc6;color:#2d0a19;--cbg:#ff9cc6}.c-v{background:#bfa9ff;color:#1b1033;--cbg:#bfa9ff}
 .c-b{background:#82c2ff;color:#061a2e;--cbg:#82c2ff}.c-g{background:#8fe0a0;color:#08240f;--cbg:#8fe0a0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/* Перемикачі теми й мови */
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.seg button,.seg a{border:0;background:none;min-width:32px;height:30px;padding:0 7px;border-radius:9px;display:inline-grid;place-items:center;cursor:pointer;color:var(--mut);font-size:13px;font-weight:600;text-decoration:none}
+.seg svg{width:17px;height:17px}
+.seg button:hover,.seg a:hover{color:var(--ink)}
+.seg .on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}

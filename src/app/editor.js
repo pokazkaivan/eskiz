@@ -1,8 +1,9 @@
 // Редактор полотна: картки, маркер, гумка, дошки, історія, графік. Має API для плагінів (бета-фіч).
 import {
-  GRID, COLORS, PENS, CNAME, uid, clamp, r1, dayKey, esc, md, toggleTodoLine, autoDone, setDone,
+  GRID, COLORS, PENS, cname, uid, clamp, r1, dayKey, esc, md, toggleTodoLine, autoDone, setDone,
   pathD, dseg, fitView, emptyBoard, boardData,
 } from './model.js';
+import { t } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
@@ -57,7 +58,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     if (sel && !findCard(sel)) sel = null;
     render(); dirty();
   }
-  function undo() { const h = H(); if (!h.u.length) return toast('Нічого скасовувати'); commitEdit(); h.r.push(snapB()); restore(h.u.pop()); }
+  function undo() { const h = H(); if (!h.u.length) return toast(t('nothing.undo')); commitEdit(); h.r.push(snapB()); restore(h.u.pop()); }
   function redo() { const h = H(); if (!h.r.length) return; commitEdit(); h.u.push(snapB()); restore(h.r.pop()); }
 
   // ─── Рендер ────────────────────────────────────────────────────────────
@@ -74,7 +75,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
         const o = s[j];
         if (o.x <= c.x && o.y <= c.y && o.x + o.w >= c.x + c.w && o.y + o.h >= c.y + c.h) {
           const k = (cnt[o.id] = (cnt[o.id] || 0) + 1);
-          h += `<button class="peek c-${c.c}" data-id="${c.id}" style="left:${o.x + 14 + (k - 1) * 32}px;top:${o.y - 12}px;z-index:${o.z}" title="Під карткою схована інша — натисніть, щоб підняти" aria-label="Показати сховану картку"></button>`;
+          h += `<button class="peek c-${c.c}" data-id="${c.id}" style="left:${o.x + 14 + (k - 1) * 32}px;top:${o.y - 12}px;z-index:${o.z}" title="${t('peek')}" aria-label="${t('peek.a')}"></button>`;
           break;
         }
       }
@@ -88,7 +89,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     cardsEl.innerHTML = b.cards.map(cardHTML).join('');
     renderInk(); renderHidden(); updEmpty();
     $('#bname').textContent = b.name;
-    document.title = b.name + ' — Ескіз';
+    document.title = b.name + ' — ' + t('brand');
     applyView();
     updSw();
     emit('render');
@@ -167,8 +168,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     el.classList.add('editing');
     el.querySelector('.md').hidden = true;
     const ta = document.createElement('textarea');
-    ta.className = 'ed'; ta.value = c.text; ta.spellcheck = true; ta.setAttribute('aria-label', 'Текст картки');
-    ta.placeholder = 'Пишіть тут…\n# заголовок, - [ ] справа, --- розділювач';
+    ta.className = 'ed'; ta.value = c.text; ta.spellcheck = true; ta.setAttribute('aria-label', t('card.text'));
+    ta.placeholder = t('card.ph');
     el.appendChild(ta);
     ta.focus();
     ta.setSelectionRange(ta.value.length, ta.value.length);
@@ -230,13 +231,13 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     B().cards = B().cards.filter((x) => x !== c);
     emit('cardDeleted', c.id);
     sel = null; render(); dirty();
-    toast('Картку видалено · Ctrl+Z — повернути');
+    toast(t('card.deleted'));
   }
   function toggleTodo(c, i) {
     c.text = toggleTodoLine(c.text, i);
     const was = c.done;
     autoDone(S, c);
-    if (!was && c.done) toast('Картку завершено');
+    if (!was && c.done) toast(t('card.done'));
   }
 
   // ─── Інструменти ───────────────────────────────────────────────────────
@@ -255,9 +256,9 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     const pw = $('#pw');
     pw.hidden = tool !== 'marker';
     pw.firstChild.style.width = pw.firstChild.style.height = S.prefs.pw + 4 + 'px';
-    $('#sws').title = tool === 'marker' ? 'Колір маркера' : 'Колір нових карток';
+    $('#sws').title = tool === 'marker' ? t('marker.color') : t('card.color');
   }
-  const swHTML = COLORS.map((c) => `<button class="sw" data-c="${c}" title="${CNAME[c]}" aria-label="${CNAME[c]}"><i class="c-${c}"></i></button>`).join('');
+  const swHTML = COLORS.map((c) => `<button class="sw" data-c="${c}" title="${cname(c)}" aria-label="${cname(c)}"><i class="c-${c}"></i></button>`).join('');
   $('#sws').innerHTML = swHTML;
   $('#csw').innerHTML = swHTML;
 
@@ -421,7 +422,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     else if (c === 'Enter' && sel) { e.preventDefault(); startEdit(findCard(sel)); }
   });
   addEventListener('keyup', (e) => { if (e.code === 'Space') { space = false; stage.classList.remove('space'); } });
-  function toggleSnap() { S.prefs.snap = !S.prefs.snap; applyView(); dirty([]); toast(S.prefs.snap ? 'Прив’язка до сітки увімкнена' : 'Прив’язка до сітки вимкнена'); }
+  function toggleSnap() { S.prefs.snap = !S.prefs.snap; applyView(); dirty([]); toast(S.prefs.snap ? t('snap.on') : t('snap.off')); }
 
   // ─── Панелі ────────────────────────────────────────────────────────────
   function hidePops() { document.querySelectorAll('.pop').forEach((p) => (p.hidden = true)); }
@@ -458,7 +459,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   });
   $('#cadd').onclick = () => { const a = $('#addm'), open = a.hidden; hidePops(); a.hidden = !open; ctx(); };
   $('#addm').addEventListener('click', (e) => { const b = e.target.closest('[data-ins]'); if (b) insert(b.dataset.ins); });
-  $('#cdone').onclick = () => { const c = findCard(sel); if (!c) return; checkpoint(); setDone(S, c, !c.done); render(); dirty(); if (c.done) toast('Картку завершено'); };
+  $('#cdone').onclick = () => { const c = findCard(sel); if (!c) return; checkpoint(); setDone(S, c, !c.done); render(); dirty(); if (c.done) toast(t('card.done')); };
   $('#cdup').onclick = dup;
   $('#cdel').onclick = del;
 
@@ -466,14 +467,14 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     const days = [];
     for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
     const vals = days.map((d) => S.log[dayKey(d)] || 0), max = Math.max(1, ...vals), tot = vals.reduce((a, b) => a + b, 0);
-    const N = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-    $('#chart').innerHTML = `<div class="ch-h"><b>${tot}</b><span>завершено карток за 7 днів</span></div><div class="bars">${vals.map((v, i) => `<div class="bc${i === 6 ? ' today' : ''}"><span class="bv">${v || ''}</span><div class="bt"><i style="height:${(v / max) * 100}%"></i></div><span class="bd">${i === 6 ? 'Сьог.' : N[days[i].getDay()]}</span></div>`).join('')}</div><p class="ch-n">Картка завершена, коли відмічені всі справи або натиснуто «Готово».</p>`;
+    const N = t('days');
+    $('#chart').innerHTML = `<div class="ch-h"><b>${tot}</b><span>${t('chart.total')}</span></div><div class="bars">${vals.map((v, i) => `<div class="bc${i === 6 ? ' today' : ''}"><span class="bv">${v || ''}</span><div class="bt"><i style="height:${(v / max) * 100}%"></i></div><span class="bd">${i === 6 ? t('chart.today') : N[days[i].getDay()]}</span></div>`).join('')}</div><p class="ch-n">${t('chart.note')}</p>`;
   }
 
   // ─── Дошки ─────────────────────────────────────────────────────────────
   function boardsMenu(renId) {
     const m = $('#bmenu');
-    m.innerHTML = S.boards.map((b) => `<div class="bi${b.id === S.current ? ' on' : ''}" data-id="${b.id}">${b.id === renId ? `<input value="${esc(b.name)}" maxlength="120" aria-label="Назва дошки">` : `<button class="bn" data-act="open">${esc(b.name)}</button><button class="tb" data-act="ren" title="Перейменувати" aria-label="Перейменувати">${PEN}</button>${S.boards.length > 1 ? (delArm === b.id ? '<button class="tb warn" data-act="del">Видалити?</button>' : `<button class="tb" data-act="del" title="Видалити" aria-label="Видалити дошку">${TRASH}</button>`) : ''}`}</div>`).join('') + `<button class="bnew" data-act="new">${PLUS} Нова дошка</button>`;
+    m.innerHTML = S.boards.map((b) => `<div class="bi${b.id === S.current ? ' on' : ''}" data-id="${b.id}">${b.id === renId ? `<input value="${esc(b.name)}" maxlength="120" aria-label="${t('board.name')}">` : `<button class="bn" data-act="open">${esc(b.name)}</button><button class="tb" data-act="ren" title="${t('board.rename')}" aria-label="${t('board.rename')}">${PEN}</button>${S.boards.length > 1 ? (delArm === b.id ? `<button class="tb warn" data-act="del">${t('board.del.q')}</button>` : `<button class="tb" data-act="del" title="${t('del')}" aria-label="${t('board.del')}">${TRASH}</button>`) : ''}`}</div>`).join('') + `<button class="bnew" data-act="new">${PLUS} ${t('board.new')}</button>`;
     const inp = m.querySelector('input');
     if (inp) {
       inp.focus(); inp.select();
@@ -489,7 +490,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     }
   }
   function openBoard(id) { commitEdit(); sel = null; S.current = id; render(); persist(); }
-  function createBoard({ name = 'Дошка ' + (S.boards.length + 1), cards = [], strokes = [], x = {} } = {}) {
+  function createBoard({ name = t('board.n', { n: S.boards.length + 1 }), cards = [], strokes = [], x = {} } = {}) {
     const nb = { ...emptyBoard(name), cards, strokes, x };
     S.boards.push(nb);
     dirty([nb.id]); openBoard(nb.id);
@@ -501,7 +502,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     delete hist[id];
     if (S.current === id) openBoard(S.boards[0].id);
     dirty([id]);
-    toast('Дошку видалено');
+    toast(t('board.deleted'));
   }
   $('#bmenu').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -516,7 +517,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
 
   // ─── Діалоги ───────────────────────────────────────────────────────────
   let dlgResolve = null;
-  function dialog({ title, body = '', buttons = [{ label: 'Закрити', value: null }], onOpen }) {
+  function dialog({ title, body = '', buttons = [{ label: t('close'), value: null }], onOpen }) {
     const d = $('#dlg');
     $('#dlgt').textContent = title;
     $('#dlgb').innerHTML = body;
@@ -551,8 +552,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   function exportJSON() {
     commitEdit();
     const data = { app: 'eskiz', v: 2, exported: new Date().toISOString(), boards: S.boards.map((b) => ({ id: b.id, name: b.name, ...boardData(b) })), log: S.log, prefs: S.prefs, current: S.current };
-    download('eskiz-' + dayKey() + '.json', JSON.stringify(data, null, 1));
-    toast('Резервну копію завантажено');
+    download(t('backup.file') + '-' + dayKey() + '.json', JSON.stringify(data, null, 1));
+    toast(t('backup.done'));
   }
   function print() {
     commitEdit(); hidePops();

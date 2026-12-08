@@ -4,6 +4,9 @@ import '@fontsource/onest/600.css';
 import '@fontsource/onest/700.css';
 import '../shared/base.css';
 import './landing.css';
+import { initControls } from './controls.js';
+
+initControls();
 
 // Масштаб демо-дошки під ширину екрана.
 const wrap = document.getElementById('scenewrap'), scene = document.getElementById('scene');
