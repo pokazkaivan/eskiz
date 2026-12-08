@@ -1,4 +1,10 @@
 // Бета: експорт поточної дошки в PNG (картки, текст, лінії маркера, зв'язки).
+import { currentLang } from '../i18n.js';
+
+const L = {
+  uk: { name: 'Експорт у PNG', desc: 'Кнопка «Зберегти як картинку»: поточна дошка в PNG високої якості.', btn: 'Зберегти дошку як картинку (PNG)', done: 'Картинку збережено' },
+  en: { name: 'Export to PNG', desc: 'A “Save as image” button: the current board as a high-quality PNG.', btn: 'Save board as image (PNG)', done: 'Image saved' },
+}[currentLang()];
 import { pathD, bounds, dayKey } from '../model.js';
 
 const ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>';
@@ -80,11 +86,11 @@ export function renderBoard(board, { dark = false, scale = 2 } = {}) {
 
 export default {
   id: 'png',
-  name: 'Експорт у PNG',
-  desc: 'Кнопка «Зберегти як картинку»: поточна дошка в PNG високої якості.',
+  name: L.name,
+  desc: L.desc,
   setup(api) {
     api.addButton({
-      title: 'Зберегти дошку як картинку (PNG)',
+      title: L.btn,
       icon: ICON,
       onClick: async () => {
         await document.fonts.ready;
@@ -96,7 +102,7 @@ export default {
           a.download = (api.board().name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'eskiz') + ' ' + dayKey() + '.png';
           document.body.appendChild(a); a.click(); a.remove();
           setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-          api.toast('Картинку збережено');
+          api.toast(L.done);
         }, 'image/png');
       },
     });

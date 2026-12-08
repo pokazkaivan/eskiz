@@ -1,14 +1,20 @@
 // Бета: швидкий пошук по всіх дошках (Ctrl+K або /).
+import { currentLang } from '../i18n.js';
+
+const L = {
+  uk: { name: 'Пошук по всіх дошках', desc: 'Ctrl+K або / — знайти картку чи дошку за словом і перейти до неї.', ph: 'Пошук у картках і дошках…', aria: 'Пошук', board: 'Дошка', none: 'Нічого не знайдено', btn: 'Пошук (Ctrl+K)' },
+  en: { name: 'Search all boards', desc: 'Ctrl+K or / — find a card or board by a word and jump to it.', ph: 'Search cards and boards…', aria: 'Search', board: 'Board', none: 'Nothing found', btn: 'Search (Ctrl+K)' },
+}[currentLang()];
 const ICON = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>';
 
 export default {
   id: 'search',
-  name: 'Пошук по всіх дошках',
-  desc: 'Ctrl+K або / — знайти картку чи дошку за словом і перейти до неї.',
+  name: L.name,
+  desc: L.desc,
   setup(api) {
     const box = document.createElement('div');
     box.className = 'pop'; box.id = 'search'; box.hidden = true;
-    box.innerHTML = '<input id="sq" type="search" placeholder="Пошук у картках і дошках…" aria-label="Пошук" autocomplete="off"><div id="sres" role="listbox"></div>';
+    box.innerHTML = `<input id="sq" type="search" placeholder="${L.ph}" aria-label="${L.aria}" autocomplete="off"><div id="sres" role="listbox"></div>`;
     document.body.appendChild(box);
     const style = document.createElement('style');
     style.textContent = '#search{left:50%;top:84px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));padding:10px}#sq{width:100%;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:var(--bg);color:var(--ink);outline:none}#sq:focus{border-color:var(--acc)}#sres{max-height:50vh;overflow:auto;margin-top:6px}.sr{display:block;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:9px 12px;cursor:pointer}.sr.on,.sr:hover{background:var(--hov)}.sr b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sr span{font-size:13px;color:var(--mut)}.sr mark{background:#ffd84d;color:#2a2205;border-radius:3px}.snone{padding:14px 12px;color:var(--mut)}';
@@ -28,7 +34,7 @@ export default {
       items = [];
       if (s) {
         for (const b of api.state.boards) {
-          if (b.name.toLowerCase().includes(s)) items.push({ b, title: b.name, sub: 'Дошка', html: hl(b.name, s) });
+          if (b.name.toLowerCase().includes(s)) items.push({ b, title: b.name, sub: L.board, html: hl(b.name, s) });
           for (const c of b.cards) {
             const t = plain(c.text);
             if (t.toLowerCase().includes(s)) items.push({ b, c, title: t.split(' ').slice(0, 8).join(' '), sub: b.name, html: hl(t, s) });
@@ -37,7 +43,7 @@ export default {
         }
       }
       at = 0;
-      res.innerHTML = !s ? '' : items.length ? items.map((it, i) => `<button class="sr${i === 0 ? ' on' : ''}" data-i="${i}" role="option"><b>${it.html}</b><span>${api.esc(it.sub)}</span></button>`).join('') : '<p class="snone">Нічого не знайдено</p>';
+      res.innerHTML = !s ? '' : items.length ? items.map((it, i) => `<button class="sr${i === 0 ? ' on' : ''}" data-i="${i}" role="option"><b>${it.html}</b><span>${api.esc(it.sub)}</span></button>`).join('') : `<p class="snone">${L.none}</p>`;
     }
     function go(i) {
       const it = items[i];
@@ -64,7 +70,7 @@ export default {
     api.on('keydown', (e) => {
       if (((e.ctrlKey || e.metaKey) && e.code === 'KeyK') || (!e.ctrlKey && !e.metaKey && e.key === '/')) { e.preventDefault(); open(); return true; }
     });
-    const btn = api.addButton({ title: 'Пошук (Ctrl+K)', icon: ICON, onClick: () => (box.hidden ? open() : close()) });
+    const btn = api.addButton({ title: L.btn, icon: ICON, onClick: () => (box.hidden ? open() : close()) });
     btn.setAttribute('data-pop', '');
     btn.id = 'searchbtn';
   },

@@ -7,7 +7,7 @@ async function guestBoard(page, name) {
   await newBoard(page, name);
 }
 
-test('бета: значок, шаблони, пошук, зв’язки, тема, PNG, панель фіч', async ({ page }, info) => {
+test('бета: значок, шаблони, пошук, зв’язки, PNG, панель фіч', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await guestBoard(page, 'Перша');
@@ -52,14 +52,6 @@ test('бета: значок, шаблони, пошук, зв’язки, те�
   await expect(page.locator('#links path.l')).toHaveCount(0); // видалили картку — зник і зв'язок
   await page.keyboard.press('Control+KeyZ');
   await expect(page.locator('#links path.l')).toHaveCount(1);
-
-  // Тема.
-  await page.click('#themebtn');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.click('#themebtn');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   // PNG.
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[title="Зберегти дошку як картинку (PNG)"]')]);

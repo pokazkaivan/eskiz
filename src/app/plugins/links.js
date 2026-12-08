@@ -1,4 +1,10 @@
 // Бета: зв'язки-стрілки між картками. Зберігаються в board.x.links — прод ці дані не бачить, але й не стирає.
+import { currentLang } from '../i18n.js';
+
+const L = {
+  uk: { name: 'Зв’язки між картками', desc: 'Інструмент «Зв’язок» (клавіша 4): натисніть на одну картку, потім на іншу — з’явиться стрілка, яка рухається разом з картками.', tool: 'Зв’язок (4)', next: 'Тепер натисніть на картку, до якої провести стрілку', sel: 'Зв’язок виділено · Delete — видалити' },
+  en: { name: 'Links between cards', desc: 'The Link tool (key 4): click one card, then another — an arrow appears that moves with the cards.', tool: 'Link (4)', next: 'Now click the card to draw the arrow to', sel: 'Link selected · Delete to remove' },
+}[currentLang()];
 const ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h3a3 3 0 0 1 3 3v4"/></svg>';
 
 /** Точка на краю прямокутника картки в напрямку (dx, dy) від центру. */
@@ -11,8 +17,8 @@ function edge(c, dx, dy) {
 
 export default {
   id: 'links',
-  name: 'Зв’язки між картками',
-  desc: 'Інструмент «Зв’язок» (клавіша 4): натисніть на одну картку, потім на іншу — з’явиться стрілка, яка рухається разом з картками.',
+  name: L.name,
+  desc: L.desc,
   setup(api) {
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
@@ -43,13 +49,13 @@ export default {
     api.on('render', draw);
     api.on('cardDeleted', () => draw());
 
-    api.addTool({ id: 'links', title: 'Зв’язок (4)', icon: ICON, code: 'Digit4' });
+    api.addTool({ id: 'links', title: L.tool, icon: ICON, code: 'Digit4' });
     api.on('tool', (t) => { if (t !== 'links' && from) { from = null; document.querySelectorAll('.card.from').forEach((e) => e.classList.remove('from')); } });
     api.on('toolDown', ({ card }) => {
       if (api.tool !== 'links') return;
       if (!card) { from = null; draw(); api.render(); return true; }
       const id = card.dataset.id;
-      if (!from) { from = id; card.classList.add('from'); api.toast('Тепер натисніть на картку, до якої провести стрілку'); return true; }
+      if (!from) { from = id; card.classList.add('from'); api.toast(L.next); return true; }
       if (from === id) return true;
       if (!links().some((l) => (l.a === from && l.b === id) || (l.a === id && l.b === from))) {
         api.checkpoint();
@@ -61,7 +67,7 @@ export default {
     });
     api.on('stageDown', ({ e }) => {
       const hit = e.target.closest && e.target.closest('path.hit');
-      if (hit) { selLink = hit.dataset.id; draw(); api.toast('Зв’язок виділено · Delete — видалити'); return true; }
+      if (hit) { selLink = hit.dataset.id; draw(); api.toast(L.sel); return true; }
       if (selLink) { selLink = null; draw(); }
     });
     api.on('keydown', (e) => {
