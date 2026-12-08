@@ -260,6 +260,7 @@ const STATUS = {
     await leave();
     if (!unsynced) removeLocal(key);
     session = { user: null, key: null, S: null };
+    editor.unload();
     try { await backend.signOut(); } catch { /* сесія все одно локально скинута */ }
     showLogin('signin');
   }
@@ -279,6 +280,7 @@ const STATUS = {
       await backend.deleteAccount();
       removeLocal(key);
       session = { user: null, key: null, S: null };
+      editor.unload();
       showLogin('signin', 'Акаунт і всі дошки видалено.');
     } catch (ex) {
       editor.dialog({ title: 'Не вдалося видалити акаунт', body: `<p>${esc(backend.humanError(ex))}</p>` });

@@ -30,6 +30,7 @@ test('реєстрація → підтвердження пошти → вхі�
   await page.click('#abtn');
   await page.click('[data-a=logout]');
   await expect(page.locator('#auth')).toBeVisible();
+  await expect(page.locator('.card')).toHaveCount(0); // дошки попереднього користувача прибрано зі сторінки
   await page.fill('#aemail', 'ivan@example.com');
   await page.fill('#apass', 'wrongpass1');
   await page.click('#aform button[type=submit]');
