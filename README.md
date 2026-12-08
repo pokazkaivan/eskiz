@@ -31,14 +31,14 @@
    - *Site URL*: `https://ваш-домен/app/`
    - *Redirect URLs*: `https://ваш-домен/app/`, `https://beta.ваш-домен/app/`, `http://localhost:5173/app/`
 5. **Пошта (обов’язково для реальних користувачів).** Вбудована пошта Supabase доставляє листи лише учасникам вашої команди в Supabase і має ліміт кількох листів на годину. Підключіть власний SMTP: **Authentication → Emails → SMTP Settings** → дані від [Resend](https://resend.com) або [Brevo](https://brevo.com) (є безкоштовні тарифи). Відправник, наприклад, `Ескіз <no-reply@ваш-домен>`; домен треба підтвердити в сервісі пошти (DNS-записи SPF/DKIM).
-6. **Authentication → Emails → Templates** — вставте українські шаблони з [`supabase/templates/`](supabase/templates):
+6. **Authentication → Emails → Templates** — вставте двомовні шаблони з [`supabase/templates/`](supabase/templates) (тіло листа — з `.html`, тема — з `subjects.json`). Мова листа береться з профілю користувача (`lang`, його задає застосунок); без неї лист українською.
 
-   | Шаблон | Файл | Тема листа |
+   | Шаблон | Файл | Тема листа (en / uk) |
    |---|---|---|
-   | Confirm signup | `confirmation.html` | Підтвердіть пошту в Ескізі |
-   | Magic Link | `magic_link.html` | Вхід в Ескіз |
-   | Reset Password | `recovery.html` | Новий пароль для Ескізу |
-   | Change Email | `email_change.html` | Підтвердіть нову пошту |
+   | Confirm signup | `confirmation.html` | Confirm your email for Eskiz / Підтвердіть пошту в Ескізі |
+   | Magic Link | `magic_link.html` | Sign in to Eskiz / Вхід в Ескіз |
+   | Reset Password | `recovery.html` | Reset your Eskiz password / Новий пароль для Ескізу |
+   | Change Email | `email_change.html` | Confirm your new email for Eskiz / Підтвердіть нову пошту в Ескізі |
 7. **Project Settings → API** — скопіюйте *Project URL* і *anon public key* для кроку 2.
 
 ### Крок 2. Вивантаження (Vercel), ~5 хв
