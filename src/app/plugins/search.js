@@ -16,7 +16,7 @@ export default {
     const q = box.querySelector('#sq'), res = box.querySelector('#sres');
     let items = [], at = 0;
 
-    const plain = (t) => t.replace(/[#*`>~_[\]()-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const plain = (t) => t.replace(/^\s*[-*]\s+\[[ xX]\]/gm, ' ').replace(/\]\(https?:\/\/[^)]*\)/g, ' ').replace(/[#*`>~_[\]()-]+/g, ' ').replace(/\s+/g, ' ').trim();
     const hl = (t, s) => {
       const i = t.toLowerCase().indexOf(s);
       if (i < 0) return api.esc(t.slice(0, 90));
@@ -47,11 +47,11 @@ export default {
       if (it.c) { const c = api.findCard(it.c.id); if (c) { api.centerOn(c); api.select(c.id); } }
     }
     function open() { api.hidePops(); box.hidden = false; q.value = ''; search(); q.focus(); }
-    function close() { box.hidden = true; }
+    function close() { q.blur(); box.hidden = true; }
     q.addEventListener('input', search);
     q.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.code === 'KeyK')) { e.preventDefault(); close(); }
       else if (e.key === 'Enter') { e.preventDefault(); go(at); }
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -64,7 +64,6 @@ export default {
     api.on('keydown', (e) => {
       if (((e.ctrlKey || e.metaKey) && e.code === 'KeyK') || (!e.ctrlKey && !e.metaKey && e.key === '/')) { e.preventDefault(); open(); return true; }
     });
-    addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK' && !box.hidden) { e.preventDefault(); close(); } });
     const btn = api.addButton({ title: 'Пошук (Ctrl+K)', icon: ICON, onClick: () => (box.hidden ? open() : close()) });
     btn.setAttribute('data-pop', '');
     btn.id = 'searchbtn';

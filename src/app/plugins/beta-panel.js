@@ -9,7 +9,7 @@ export function betaPanel(all, off) {
     id: 'beta-panel',
     setup(api) {
       const style = document.createElement('style');
-      style.textContent = '.bbadge{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--acc);color:#fff;letter-spacing:.02em}.bf{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.bf input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--acc)}.bf b{display:block}.bf span{font-size:14px;color:var(--mut)}';
+      style.textContent = '.bbadge{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--acc);color:#fff;letter-spacing:.02em}.bf{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.bf input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--acc)}.bf b{display:block}.bf span{font-size:14px;color:var(--mut)}@media(max-width:600px){.bbadge{display:none}}';
       document.head.appendChild(style);
       const wm = document.querySelector('#tl .wm');
       if (wm) wm.insertAdjacentHTML('afterend', '<span class="bbadge">Бета</span>');

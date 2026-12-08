@@ -50,9 +50,9 @@ export default {
         ],
       }).then((v) => {
         if (!v) return;
-        if (v === 'empty') { api.createBoard(); return; }
         const t = TEMPLATES[v];
-        api.createBoard({ name: t.name, cards: t.cards(api) });
+        const nb = v === 'empty' ? api.createBoard() : api.createBoard({ name: t.name, cards: t.cards(api) });
+        api.renameBoard(nb.id);
       });
       return true;
     });

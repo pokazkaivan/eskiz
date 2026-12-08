@@ -1,17 +1,10 @@
-import { test, expect, makeCard } from './fixtures.js';
+import { test, expect, makeCard, newBoard } from './fixtures.js';
 import { readFileSync } from 'node:fs';
 
 async function guestBoard(page, name) {
   await page.goto('/app/#guest');
   await expect(page.locator('body')).not.toHaveClass(/booting/);
-  await page.click('#bbtn');
-  await page.click('[data-act=new]');
-  await page.click('#dlgf button:has-text("Порожня")');
-  await page.click('#bbtn');
-  await page.locator('.bi.on [data-act=ren]').click();
-  await page.fill('#bmenu input', name);
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Escape');
+  await newBoard(page, name);
 }
 
 test('бета: значок, шаблони, пошук, зв’язки, тема, PNG, панель фіч', async ({ page }, info) => {
@@ -24,6 +17,8 @@ test('бета: значок, шаблони, пошук, зв’язки, те�
   await page.click('#bbtn');
   await page.click('[data-act=new]');
   await page.click('#dlgf button:has-text("Ретро")');
+  await page.keyboard.press('Enter'); // залишити назву шаблону
+  await page.keyboard.press('Escape');
   await expect(page.locator('#bname')).toHaveText('Ретро');
   await expect(page.locator('.card')).toHaveCount(3);
 
@@ -41,7 +36,7 @@ test('бета: значок, шаблони, пошук, зв’язки, те�
   await expect(page.locator('.card.sel')).toContainText('Купити фарбу');
 
   // Зв'язок між двома картками, переживає перезавантаження, видаляється.
-  await makeCard(page, 700, 420, 'Друга картка');
+  await makeCard(page, 880, 520, 'Друга картка');
   await page.keyboard.press('Digit4');
   await page.locator('.card', { hasText: 'Купити фарбу' }).click({ position: { x: 120, y: 120 } });
   await page.locator('.card', { hasText: 'Друга картка' }).click({ position: { x: 120, y: 120 } });
