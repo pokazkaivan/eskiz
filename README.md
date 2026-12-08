@@ -130,6 +130,7 @@ tests/              unit і e2e
 ```
 
 ## Перед публічним запуском
+- [ ] **Відкрито індексацію:** Vercel → Settings → Environment Variables → `VITE_INDEXING=on` (лише Production) → Redeploy. До цього сайт закритий від пошуковиків (`robots.txt: Disallow: /` + `noindex` на кожній сторінці); бета закрита завжди.
 - [ ] Заповнено `VITE_LEGAL_NAME` і `VITE_CONTACT_EMAIL`; Політику й Умови бажано показати юристу — це робочі шаблони, не юридична консультація.
 - [ ] Підключено власний SMTP (без нього листи не дійдуть користувачам).
 - [ ] Увімкнено резервні копії бази в Supabase (на платному тарифі — Point-in-Time Recovery).

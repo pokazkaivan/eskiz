@@ -14,6 +14,10 @@ export default defineConfig(({ mode }) => {
       : process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL
       : 'http://localhost:5173')).replace(/\/$/, '');
   process.env.VITE_SITE_URL = site;
+  // Індексація пошуковиками вимкнена, доки не задано VITE_INDEXING=on (до релізу сайт закритий).
+  // Бета закрита завжди.
+  const beta = env.VITE_CHANNEL === 'beta';
+  const indexable = !beta && env.VITE_INDEXING === 'on';
   process.env.VITE_CONTACT_EMAIL = env.VITE_CONTACT_EMAIL || 'hello@' + new URL(site).hostname;
   process.env.VITE_LEGAL_NAME = env.VITE_LEGAL_NAME || 'власник сервісу «Ескіз»';
   return {
@@ -33,10 +37,13 @@ export default defineConfig(({ mode }) => {
       name: 'eskiz-seo-files',
       apply: 'build',
       configResolved(c) { outDir = c.build.outDir; },
+      transformIndexHtml(html) {
+        if (indexable || /name="robots"/.test(html)) return html;
+        return html.replace('<head>', '<head>\n<meta name="robots" content="noindex, nofollow">');
+      },
       closeBundle() {
         const out = resolve(import.meta.dirname, outDir);
-        const beta = env.VITE_CHANNEL === 'beta';
-        writeFileSync(out + '/robots.txt', beta ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nDisallow: /app/\nSitemap: ${site}/sitemap.xml\n`);
+        writeFileSync(out + '/robots.txt', !indexable ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nDisallow: /app/\nSitemap: ${site}/sitemap.xml\n`);
         const pages = ['/', '/privacy/', '/terms/'];
         writeFileSync(out + '/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
       },
