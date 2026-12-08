@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Ескіз — ваші дошки</title>
-<meta name="description" content="Нотатки, справи й маркер на одному нескінченному полотні.">
+<title>Eskiz</title>
+<meta name="description" content="Notes, to-dos and a marker on one infinite canvas. Нотатки, справи й маркер на одному полотні.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)">
@@ -14,82 +14,74 @@
 <link rel="canonical" href="%VITE_SITE_URL%/app/">
 </head>
 <body data-tool="select" class="booting">
-<div id="stage" aria-label="Полотно дошки"><div id="world"><div id="cards"></div><svg id="ink" aria-hidden="true"></svg><div id="marks"></div><div id="ghost" hidden></div></div></div>
+<div id="stage" data-t-aria="canvas"><div id="world"><div id="cards"></div><svg id="ink" aria-hidden="true"></svg><div id="marks"></div><div id="ghost" hidden></div></div></div>
 <div id="ecur" hidden></div>
 
 <div id="tl" class="grp ui">
-  <button class="pill" id="bbtn" data-pop aria-haspopup="true" aria-label="Дошки"><span class="logo"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="9" rx="2.5"/><path d="M9 20c3-1 6-4 11-4"/></svg></span><span class="wm">Ескіз</span><span class="sep" style="margin:0 2px"></span><span class="bname" id="bname"></span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button class="pill" id="bbtn" data-pop aria-haspopup="true" data-t-aria="boards"><span class="logo"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="9" rx="2.5"/><path d="M9 20c3-1 6-4 11-4"/></svg></span><span class="wm" data-t="brand"></span><span class="sep" style="margin:0 2px"></span><span class="bname" id="bname"></span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
 </div>
 <div id="bmenu" class="pop" hidden></div>
 
 <div id="tr" class="grp ui">
   <button class="tb" id="sync" data-s="idle"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18z"/></svg></button>
   <span class="sep"></span>
-  <button class="tb" id="undo" title="Скасувати (Ctrl+Z)" aria-label="Скасувати"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-  <button class="tb" id="redo" title="Повторити (Ctrl+Shift+Z)" aria-label="Повторити"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button class="tb" id="undo" data-t-title="undo.t" data-t-aria="undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="tb" id="redo" data-t-title="redo.t" data-t-aria="redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <span class="sep"></span>
-  <button class="tb" id="hbtn" data-pop title="Гарячі клавіші" aria-label="Довідка"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.6M12 17h.01"/></svg></button>
-  <button class="tb" id="abtn" data-pop aria-haspopup="true" aria-label="Акаунт"><span class="ava" id="ava"></span></button>
+  <button class="tb" id="hbtn" data-pop data-t-title="help.t" data-t-aria="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.6M12 17h.01"/></svg></button>
+  <button class="tb" id="abtn" data-pop aria-haspopup="true" data-t-aria="account"><span class="ava" id="ava"></span></button>
 </div>
-<div id="help" class="pop" hidden>
-  <h3>Інструменти</h3>
-  <dl><dt><kbd>1</kbd></dt><dd>Картка — затисніть і потягніть по полотну</dd><dt><kbd>2</kbd></dt><dd>Маркер — малюйте поверх усього</dd><dt><kbd>3</kbd></dt><dd>Гумка — стирає лінії маркера</dd><dt><kbd>V</kbd> <kbd>Esc</kbd></dt><dd>Виділення й переміщення</dd></dl>
-  <h3>Полотно</h3>
-  <dl><dt>Подвійний клік</dt><dd>Редагувати картку</dd><dt><kbd>Пробіл</kbd> + тягнути</dt><dd>Рухати полотно</dd><dt>Ctrl + колесо</dt><dd>Масштаб</dd><dt><kbd>G</kbd></dt><dd>Прив'язка до сітки</dd><dt><kbd>Shift</kbd> <kbd>1</kbd></dt><dd>Показати все</dd><dt>Ctrl <kbd>Z</kbd> / <kbd>D</kbd></dt><dd>Скасувати / дублювати</dd><dt><kbd>Del</kbd></dt><dd>Видалити картку</dd><dt>Ctrl <kbd>P</kbd></dt><dd>Друк або PDF</dd></dl>
-  <h3>Markdown у картках</h3>
-  <dl><dt># ## ###</dt><dd>Заголовки</dd><dt>- [ ]</dt><dd>Справи, клік — відмітити</dd><dt>- або 1.</dt><dd>Списки</dd><dt>**ж** *к* `код`</dt><dd>Жирний, курсив, код</dd><dt>[текст](https://…)</dt><dd>Посилання</dd><dt>---</dt><dd>Розділювач</dd></dl>
-  <p>Картка стає завершеною, коли відмічені всі справи або натиснуто «Готово».</p>
-</div>
+<div id="help" class="pop" data-t-html="help.html" hidden></div>
 <div id="amenu" class="pop" hidden></div>
 
 <div id="bar" class="grp ui">
-  <button class="tb on" data-tool="select" title="Виділення (V)" aria-label="Виділення"><svg viewBox="0 0 24 24"><path d="M6 3.5l12.5 8-5.6 1.4-2.7 5.6z"/></svg></button>
-  <button class="tb" data-tool="card" title="Картка (1)" aria-label="Картка"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg></button>
-  <button class="tb" data-tool="marker" title="Маркер (2)" aria-label="Маркер"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/><path d="M14 7l3 3"/></svg></button>
-  <button class="tb" data-tool="eraser" title="Гумка (3)" aria-label="Гумка"><svg viewBox="0 0 24 24"><path d="M9 20h11"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/></svg></button>
+  <button class="tb on" data-tool="select" data-t-title="tool.select.t" data-t-aria="tool.select"><svg viewBox="0 0 24 24"><path d="M6 3.5l12.5 8-5.6 1.4-2.7 5.6z"/></svg></button>
+  <button class="tb" data-tool="card" data-t-title="tool.card.t" data-t-aria="tool.card"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg></button>
+  <button class="tb" data-tool="marker" data-t-title="tool.marker.t" data-t-aria="tool.marker"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/><path d="M14 7l3 3"/></svg></button>
+  <button class="tb" data-tool="eraser" data-t-title="tool.eraser.t" data-t-aria="tool.eraser"><svg viewBox="0 0 24 24"><path d="M9 20h11"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/></svg></button>
   <span class="sep" id="plugsep" hidden></span><span id="plugtools" style="display:flex"></span>
   <span class="sep"></span>
   <div id="sws" style="display:flex"></div>
-  <button class="tb" id="pw" title="Товщина маркера" aria-label="Товщина маркера" hidden><i></i></button>
+  <button class="tb" id="pw" data-t-title="marker.width" data-t-aria="marker.width" hidden><i></i></button>
   <span class="sep"></span>
-  <button class="tb" id="cbtn" data-pop title="Продуктивність" aria-label="Графік продуктивності"><svg viewBox="0 0 24 24"><path d="M5 20v-8M10 20V5M15 20v-6M20 20V9"/></svg></button>
-  <button class="tb" id="gbtn" title="Прив'язка до сітки (G)" aria-label="Прив'язка до сітки"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg></button>
+  <button class="tb" id="cbtn" data-pop data-t-title="chart.t" data-t-aria="chart"><svg viewBox="0 0 24 24"><path d="M5 20v-8M10 20V5M15 20v-6M20 20V9"/></svg></button>
+  <button class="tb" id="gbtn" data-t-title="snap.t" data-t-aria="snap"><svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg></button>
 </div>
 <div id="chart" class="pop" hidden></div>
 
 <div id="zm" class="grp ui">
-  <button class="tb" id="zo" title="Зменшити" aria-label="Зменшити"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button class="tb" id="zo" data-t-title="zoom.out" data-t-aria="zoom.out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   <button id="zv" title="100%">100%</button>
-  <button class="tb" id="zi" title="Збільшити" aria-label="Збільшити"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button class="tb" id="zf" title="Показати все (Shift+1)" aria-label="Показати все"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="tb" id="zi" data-t-title="zoom.in" data-t-aria="zoom.in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="tb" id="zf" data-t-title="fit.t" data-t-aria="fit"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
 
 <div id="ctx" class="grp" hidden>
   <div id="csw" style="display:flex"></div><span class="sep"></span>
-  <button class="tb" id="cadd" data-pop title="Додати блок" aria-label="Додати блок"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button class="tb" id="cdone" title="Готово" aria-label="Позначити готовою"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>
-  <button class="tb" id="cdup" title="Дублювати (Ctrl+D)" aria-label="Дублювати"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg></button>
-  <button class="tb" id="cdel" title="Видалити (Del)" aria-label="Видалити"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+  <button class="tb" id="cadd" data-pop data-t-title="add.block" data-t-aria="add.block"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="tb" id="cdone" data-t-title="done" data-t-aria="done.mark"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>
+  <button class="tb" id="cdup" data-t-title="dup.t" data-t-aria="dup"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg></button>
+  <button class="tb" id="cdel" data-t-title="del.t" data-t-aria="del"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
 </div>
 <div id="addm" class="pop" hidden>
-  <button class="mi" data-ins="h"><b>H</b>Заголовок</button>
-  <button class="mi" data-ins="t"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Справа</button>
-  <button class="mi" data-ins="d"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg>Розділювач</button>
+  <button class="mi" data-ins="h"><b>H</b><span data-t="ins.h"></span></button>
+  <button class="mi" data-ins="t"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span data-t="ins.t"></span></button>
+  <button class="mi" data-ins="d"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg><span data-t="ins.d"></span></button>
 </div>
 
-<div id="empty" hidden><h2>Порожня дошка</h2><p>Натисніть <kbd>1</kbd> і потягніть по полотну, щоб створити картку. <kbd>2</kbd> — маркер.</p><button class="btn pri" id="enew">Створити картку</button></div>
+<div id="empty" hidden><h2 data-t="empty.h"></h2><p data-t-html="empty.p"></p><button class="btn pri" id="enew" data-t="empty.btn"></button></div>
 
 <!-- Екран входу -->
 <main id="auth" hidden>
   <div class="acard">
-    <a class="abrand" href="/"><span class="logo"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="9" rx="2.5"/><path d="M9 20c3-1 6-4 11-4"/></svg></span>Ескіз</a>
+    <a class="abrand" href="/"><span class="logo"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="9" rx="2.5"/><path d="M9 20c3-1 6-4 11-4"/></svg></span><span data-t="brand"></span></a>
     <div id="aview"></div>
   </div>
 </main>
 
 <div id="dlg" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="dlgt"><h2 id="dlgt"></h2><div id="dlgb"></div><div class="mrow" id="dlgf"></div></div></div>
 <input type="file" id="ifile" accept=".json,application/json" hidden>
-<div id="boot" aria-live="polite"><span class="spin"></span><span id="bootmsg">Відкриваємо дошки…</span></div>
+<div id="boot" aria-live="polite"><span class="spin"></span><span id="bootmsg" data-t="boot.open"></span></div>
 <div id="toast" class="off" role="status" aria-live="polite"></div>
 <script type="module" src="/src/app/main.js"></script>
 </body>

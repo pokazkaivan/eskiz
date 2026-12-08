@@ -1,9 +1,11 @@
 // Модель даних Ескізу: нормалізація, markdown, допоміжні функції. Без DOM — покрито unit-тестами.
+import { t as tr } from './i18n.js';
 
 export const GRID = 24;
 export const COLORS = ['k', 'y', 'o', 'p', 'v', 'b', 'g'];
 export const PENS = [3, 6, 12];
-export const CNAME = { k: 'Чорний', y: 'Жовтий', o: 'Помаранчевий', p: 'Рожевий', v: 'Бузковий', b: 'Блакитний', g: 'Зелений' };
+/** Назви кольорів мовою інтерфейсу. */
+export const cname = (c) => tr('colors')[c] || c;
 
 export const uid = () => {
   const a = new Uint8Array(9);
@@ -53,7 +55,7 @@ export function normBoard(b) {
   const cs = (Array.isArray(cards) ? cards : []).map(normCard).filter((c) => !ids.has(c.id) && ids.add(c.id));
   return {
     id: okId(b.id),
-    name: String(b.name || 'Дошка').slice(0, 120),
+    name: String(b.name || tr('board.default')).slice(0, 120),
     t: num(b.t ?? b.ts, 0),
     view: isObj(b.view) ? { x: num(b.view.x, 80), y: num(b.view.y, 80), z: clamp(num(b.view.z, 1), 0.2, 3) } : null,
     cards: cs,
@@ -91,7 +93,7 @@ export function normState(d) {
     return b;
   });
   const prefs = normPrefs(isObj(d.prefs) ? d.prefs : { snap: d.snap, pc: d.pc, cc: d.cc, pw: d.pw });
-  if (!boards.length) boards.push(emptyBoard('Дошка 1'));
+  if (!boards.length) boards.push(emptyBoard(tr('board.n', { n: 1 })));
   return {
     v: 2,
     boards,
@@ -106,12 +108,13 @@ export function normState(d) {
   };
 }
 
-export const emptyBoard = (name = 'Нова дошка') => ({ id: uid(), name, t: 0, view: null, cards: [], strokes: [], x: {} });
+export const emptyBoard = (name = tr('board.new')) => ({ id: uid(), name, t: 0, view: null, cards: [], strokes: [], x: {} });
 export const isEmptyBoard = (b) => !b.cards.length && !b.strokes.length;
 
 /** Демо-дошка для першого запуску без акаунта. */
 export function seedState() {
   const t = dayKey();
+  const D = tr('demo.cards');
   const C = (x, y, w, h, c, z, text, done) => ({ id: uid(), x, y, w, h, c, z, text, done: !!done, doneAt: done ? t : null });
   const pts = [];
   for (let i = 0; i <= 24; i++) {
@@ -122,13 +125,13 @@ export function seedState() {
   const head = (s) => { const c = Math.cos(s), n = Math.sin(s); return [r1(e[0] - 16 * (ux * c - uy * n)), r1(e[1] - 16 * (ux * n + uy * c))]; };
   return normState({
     current: 'demo', log: { [t]: 1 }, pristine: true, mt: 0,
-    boards: [{ id: 'demo', name: 'Мої плани', t: 0, view: null, cards: [
-      C(0, 0, 288, 240, 'k', 2, '# Привіт!\nЦя картка підтримує **markdown**.\n\n- [x] Двічі клацніть, щоб редагувати\n- [ ] Потягніть за кут, щоб змінити розмір\n- [ ] Клавіші 1, 2, 3 — інструменти\n\n*Це приклад дошки — змініть або видаліть.*'),
-      C(336, 0, 264, 264, 'y', 3, '## Поїздка в Карпати\n- [x] Забронювати хатинку\n- [ ] Квитки на потяг\n- [ ] Термос і ліхтарик\n- [ ] Маршрут на Говерлу\n---\nВиїзд у **п’ятницю ввечері**'),
-      C(0, 288, 288, 192, 'b', 4, '### Домашній кабінет\n- Лампа з теплим світлом\n- Полиця для книжок\n- Рослина біля вікна\n---\nБюджет: **до 6 000 грн**'),
-      C(672, 24, 168, 96, 'v', 1, '### Сюрприз\nЦя картка схована під іншою'),
-      C(648, 0, 240, 168, 'p', 5, '### Свічки\n1. Віск і ґноти\n2. Олії: кедр, лаванда\n3. Тест горіння — `4 год`'),
-      C(336, 312, 264, 144, 'g', 6, '### Ранкова пробіжка\n- [x] 5 км\n- [x] Розтяжка', true),
+    boards: [{ id: 'demo', name: tr('demo.name'), t: 0, view: null, cards: [
+      C(0, 0, 288, 240, 'k', 2, D[0]),
+      C(336, 0, 264, 264, 'y', 3, D[1]),
+      C(0, 288, 288, 192, 'b', 4, D[2]),
+      C(672, 24, 168, 96, 'v', 1, D[3]),
+      C(648, 0, 240, 168, 'p', 5, D[4]),
+      C(336, 312, 264, 144, 'g', 6, D[5], true),
     ], strokes: [{ id: uid(), c: 'o', w: 4, pts }, { id: uid(), c: 'o', w: 4, pts: [head(0.5), e, head(-0.5)] }] }],
   });
 }
@@ -144,7 +147,7 @@ export function inl(s) {
 }
 
 export function md(t) {
-  if (!t.trim()) return '<p class="ph">Порожня картка — двічі клацніть, щоб писати</p>';
+  if (!t.trim()) return `<p class="ph">${esc(tr('card.empty'))}</p>`;
   return t.split('\n').map((l, i) => {
     let m;
     if ((m = l.match(/^(#{1,3})\s+(.*)/))) return `<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`;

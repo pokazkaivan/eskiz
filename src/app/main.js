@@ -10,6 +10,8 @@ import { createEditor } from './editor.js';
 import { createSync } from './sync.js';
 import { createAuthUI } from './auth.js';
 import plugins from './plugins/index.js';
+import { t, plural, translateDom, currentLang } from './i18n.js';
+import { LANGS, setLang, getTheme, setTheme, applyTheme, THEMES, THEME_ICONS } from '../shared/prefs.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -21,17 +23,9 @@ async function makeBackend() {
   return null;
 }
 
-const STATUS = {
-  idle: '…',
-  local: 'Без акаунта: дошки зберігаються лише на цьому пристрої',
-  nocloud: 'Хмарне сховище не підключено: дошки зберігаються лише на цьому пристрої',
-  connecting: 'Підключення до хмари…',
-  saving: 'Зберігаємо…',
-  saved: 'Збережено в хмарі',
-  synced: 'Синхронізовано на всіх ваших пристроях',
-  offline: 'Немає інтернету. Зміни збережено на пристрої й буде надіслано, щойно з’явиться зв’язок',
-  error: 'Не вдалося синхронізувати. Повторюємо спробу; зміни збережено на пристрої',
-};
+const statusText = (s) => (s === 'idle' ? '…' : t('st.' + s));
+translateDom();
+applyTheme();
 
 (async () => {
   const backend = await makeBackend();
@@ -49,11 +43,11 @@ const STATUS = {
     status = s;
     const el = $('#sync');
     el.dataset.s = s;
-    el.title = STATUS[s] || s;
-    el.setAttribute('aria-label', STATUS[s] || s);
+    el.title = statusText(s);
+    el.setAttribute('aria-label', statusText(s));
     if (!$('#amenu').hidden) renderAccount();
   }
-  $('#sync').onclick = () => editor.toast(STATUS[status] || status);
+  $('#sync').onclick = () => editor.toast(statusText(status));
 
   const auth = backend && createAuthUI({ backend, onGuest: () => enterGuest() });
   const booting = (on, msg) => { document.body.classList.toggle('booting', on); if (msg) $('#bootmsg').textContent = msg; };
@@ -87,8 +81,10 @@ const STATUS = {
     await leave();
     if (auth) auth.hide();
     removeBanner();
-    booting(true, 'Синхронізуємо дошки…');
+    booting(true, t('boot.sync'));
     setFlag('guest', null);
+    // Листи (вхід, відновлення пароля) приходитимуть мовою, якою людина користується застосунком.
+    if (backend.setLang && u.lang !== currentLang()) backend.setLang(currentLang()).catch(() => {});
     const key = keyFor(u), had = loadLocal(key);
     session = { user: u, key, S: had || seedState() };
     editor.load(session.S, { fitNow: !had });
@@ -114,9 +110,9 @@ const STATUS = {
     if (!list.length) return;
     const n = list.length;
     const r = await editor.dialog({
-      title: 'Перенести дошки в акаунт?',
-      body: `<p>На цьому пристрої є ${n} ${n === 1 ? 'дошка' : n < 5 ? 'дошки' : 'дошок'}, створених без акаунта: ${list.slice(0, 3).map((b) => '«' + esc(b.name) + '»').join(', ')}${n > 3 ? '…' : ''}. Перенести їх, щоб вони були на всіх ваших пристроях?</p>`,
-      buttons: [{ label: 'Не зараз', value: 'no' }, { label: 'Перенести', kind: 'pri', value: 'yes' }],
+      title: t('import.q'),
+      body: `<p>${t('import.body', { n, boards: plural(n, 'n.boards'), list: list.slice(0, 3).map((b) => '«' + esc(b.name) + '»').join(', ') + (n > 3 ? '…' : '') })}</p>`,
+      buttons: [{ label: t('import.no'), value: 'no' }, { label: t('import.yes'), kind: 'pri', value: 'yes' }],
     });
     if (r !== 'yes') { setFlag('guest-declined:' + u.id, '1'); return; }
     const S = session.S;
@@ -130,7 +126,7 @@ const STATUS = {
     removeLocal('guest');
     sync.markDirty(added);
     editor.load(S);
-    editor.toast(added.length ? 'Дошки перенесено в акаунт' : 'Ці дошки вже є в акаунті');
+    editor.toast(t(added.length ? 'import.done' : 'import.same'));
   }
 
   // ─── Банер для гостя ───────────────────────────────────────────────────
@@ -139,7 +135,7 @@ const STATUS = {
     if (!backend || sessionStorage.getItem('eskiz-banner-off')) return;
     const d = document.createElement('div');
     d.className = 'banner ui'; d.id = 'gbanner';
-    d.innerHTML = '<span>Без акаунта дошки є лише на цьому пристрої.</span><button class="btn pri" data-a="in">Увійти</button><button class="tb" data-a="x" aria-label="Закрити"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    d.innerHTML = `<span>${t('banner.text')}</span><button class="btn pri" data-a="in">${t('banner.in')}</button><button class="tb" data-a="x" aria-label="${t('close')}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
     d.onclick = (e) => {
       const a = e.target.closest('[data-a]');
       if (!a) return;
@@ -171,15 +167,46 @@ const STATUS = {
     const u = session.user;
     const it = (a, ic, t, cls = '') => `<button class="mi ${cls}" data-a="${a}">${IC[ic]}${t}</button>`;
     $('#amenu').innerHTML =
-      `<div class="ahead"><b>${u ? esc(u.email) : 'Без акаунта'}</b><span>${esc(STATUS[status] || '')}</span></div>` +
-      (!u && backend ? it('login', 'in', 'Увійти або зареєструватися') + '<div class="msep"></div>' : '') +
-      it('export', 'dl', 'Завантажити резервну копію') + it('import', 'up', 'Відновити з файлу') + it('print', 'pr', 'Друк або PDF') +
+      `<div class="ahead"><b>${u ? esc(u.email) : t('acc.guest')}</b><span>${esc(statusText(status))}</span></div>` +
+      (!u && backend ? it('login', 'in', t('acc.login')) + '<div class="msep"></div>' : '') +
+      prefsRows() + '<div class="msep"></div>' +
+      it('export', 'dl', t('acc.export')) + it('import', 'up', t('acc.import')) + it('print', 'pr', t('acc.print')) +
       '<div class="msep"></div>' +
-      (u ? it('pass', 'key', 'Змінити пароль') + it('logout', 'out', 'Вийти') + it('delete', 'del', 'Видалити акаунт', 'bad') + '<div class="msep"></div>' : '') +
-      `<a class="mi" href="/">${IC.home}Про Ескіз</a>`;
+      (u ? it('pass', 'key', t('acc.pass')) + it('logout', 'out', t('acc.logout')) + it('delete', 'del', t('acc.delete'), 'bad') + '<div class="msep"></div>' : '') +
+      `<a class="mi" href="${currentLang() === 'uk' ? '/uk/' : '/'}">${IC.home}${t('acc.about')}</a>`;
   }
+  // ─── Мова й тема ───────────────────────────────────────────────────────
+  const LANG_NAMES = { en: 'English', uk: 'Українська' };
+  function prefsRows() {
+    const th = getTheme(), lg = currentLang();
+    return `<div class="mrow2"><span>${t('acc.theme')}</span><div class="seg" role="radiogroup" aria-label="${t('acc.theme')}">${THEMES.map((x) =>
+      `<button type="button" role="radio" aria-checked="${x === th}" class="${x === th ? 'on' : ''}" data-theme="${x}" title="${t('theme.' + x)}" aria-label="${t('theme.' + x)}">${THEME_ICONS[x]}</button>`).join('')}</div></div>` +
+      `<div class="mrow2"><span>${t('acc.lang')}</span><div class="seg txt" role="radiogroup" aria-label="${t('acc.lang')}">${LANGS.map((x) =>
+      `<button type="button" role="radio" aria-checked="${x === lg}" class="${x === lg ? 'on' : ''}" data-lang="${x}" lang="${x}" title="${LANG_NAMES[x]}">${x === 'uk' ? 'УК' : 'EN'}</button>`).join('')}</div></div>`;
+  }
+  function chooseTheme(x) {
+    setTheme(x);
+    if (session.S && session.S.prefs.theme !== x) { session.S.prefs.theme = x; editor.dirty([]); }
+  }
+  async function chooseLang(x) {
+    if (x === currentLang()) return;
+    setLang(x);
+    if (session.user && backend.setLang) { try { await backend.setLang(x); } catch { /* мова листів оновиться наступного разу */ } }
+    flushLocal();
+    location.reload();
+  }
+  // Тема з акаунта (обрана на іншому пристрої) має перевагу над локальною.
+  editor.on('render', () => {
+    const x = session.S && session.S.prefs.theme;
+    if (THEMES.includes(x) && x !== getTheme()) setTheme(x);
+  });
+
   $('#abtn').onclick = () => { const m = $('#amenu'), open = m.hidden; editor.hidePops(); if (open) { renderAccount(); m.hidden = false; } };
   $('#amenu').addEventListener('click', async (e) => {
+    const th = e.target.closest('button[data-theme]');
+    if (th) { chooseTheme(th.dataset.theme); renderAccount(); return; }
+    const lg = e.target.closest('button[data-lang]');
+    if (lg) { chooseLang(lg.dataset.lang); return; }
     const b = e.target.closest('[data-a]');
     if (!b) return;
     editor.hidePops();
@@ -198,12 +225,12 @@ const STATUS = {
     e.target.value = '';
     if (!f) return;
     let data;
-    try { data = normState(JSON.parse(await f.text())); } catch { return editor.toast('Не вдалося прочитати файл резервної копії'); }
+    try { data = normState(JSON.parse(await f.text())); } catch { return editor.toast(t('restore.bad')); }
     const n = data.boards.length;
     const r = await editor.dialog({
-      title: 'Відновити дошки з файлу',
-      body: `<p>У файлі ${n} ${n === 1 ? 'дошка' : n < 5 ? 'дошки' : 'дошок'}. Додати їх до наявних чи замінити всі поточні дошки?</p>`,
-      buttons: [{ label: 'Скасувати', value: null }, { label: 'Замінити все', kind: 'bad', value: 'replace' }, { label: 'Додати', kind: 'pri', value: 'add' }],
+      title: t('restore.q'),
+      body: `<p>${t('restore.body', { n, boards: plural(n, 'n.boards') })}</p>`,
+      buttons: [{ label: t('cancel'), value: null }, { label: t('restore.replace'), kind: 'bad', value: 'replace' }, { label: t('restore.add'), kind: 'pri', value: 'add' }],
     });
     if (!r) return;
     const S = session.S, now = Date.now();
@@ -225,22 +252,22 @@ const STATUS = {
       editor.load(S);
       editor.dirty(added);
     }
-    editor.toast('Дошки відновлено');
+    editor.toast(t('restore.done'));
   });
 
-  async function changePassword(title = 'Новий пароль', intro = '') {
+  async function changePassword(title = t('pass.title'), intro = '') {
     const r = await editor.dialog({
       title,
-      body: intro + '<label class="field"><span>Новий пароль</span><input id="np1" type="password" autocomplete="new-password" minlength="8"></label><label class="field"><span>Повторіть пароль</span><input id="np2" type="password" autocomplete="new-password"></label><p class="err" id="nperr"></p>',
-      buttons: [{ label: 'Скасувати', value: null }, { label: 'Зберегти', kind: 'pri', value: 'ok', action: () => {
+      body: intro + `<label class="field"><span>${t('pass.new')}</span><input id="np1" type="password" autocomplete="new-password" minlength="8"></label><label class="field"><span>${t('pass.repeat')}</span><input id="np2" type="password" autocomplete="new-password"></label><p class="err" id="nperr"></p>`,
+      buttons: [{ label: t('cancel'), value: null }, { label: t('save'), kind: 'pri', value: 'ok', action: () => {
         const a = $('#np1').value, b = $('#np2').value, err = $('#nperr');
-        if (a.length < 8) { err.textContent = 'Щонайменше 8 символів.'; return false; }
-        if (a !== b) { err.textContent = 'Паролі не збігаються.'; return false; }
+        if (a.length < 8) { err.textContent = t('pass.min'); return false; }
+        if (a !== b) { err.textContent = t('pass.mismatch'); return false; }
       } }],
     });
     if (r !== 'ok') return;
-    try { await backend.updatePassword($('#np1').value); editor.toast('Пароль змінено'); }
-    catch (ex) { editor.dialog({ title: 'Пароль не змінено', body: `<p>${esc(backend.humanError(ex))}</p>` }); }
+    try { await backend.updatePassword($('#np1').value); editor.toast(t('pass.done')); }
+    catch (ex) { editor.dialog({ title: t('pass.fail'), body: `<p>${esc(backend.humanError(ex))}</p>` }); }
   }
 
   async function logout() {
@@ -248,9 +275,9 @@ const STATUS = {
       try { await sync.flush(); } catch { /* перевіримо нижче */ }
       if (sync.hasUnsynced()) {
         const ok = await editor.dialog({
-          title: 'Не всі зміни збережено в хмарі',
-          body: '<p>Зараз немає зв’язку з сервером. Якщо вийти, останні зміни залишаться лише на цьому пристрої й з’являться в акаунті, коли ви знову увійдете тут.</p>',
-          buttons: [{ label: 'Скасувати', value: false }, { label: 'Вийти все одно', kind: 'bad', value: true }],
+          title: t('logout.q'),
+          body: `<p>${t('logout.body')}</p>`,
+          buttons: [{ label: t('cancel'), value: false }, { label: t('logout.anyway'), kind: 'bad', value: true }],
         });
         if (!ok) return;
       }
@@ -267,10 +294,10 @@ const STATUS = {
 
   async function deleteAccount() {
     const r = await editor.dialog({
-      title: 'Видалити акаунт назавжди?',
-      body: `<p>Буде видалено акаунт <b>${esc(session.user.email)}</b> і всі ваші дошки на всіх пристроях. Скасувати це неможливо. Радимо спершу завантажити резервну копію.</p><label class="field"><span>Щоб підтвердити, введіть слово «видалити»</span><input id="delc" autocomplete="off"></label><p class="err" id="delerr"></p>`,
-      buttons: [{ label: 'Скасувати', value: null }, { label: 'Видалити акаунт', kind: 'bad', value: 'yes', action: () => {
-        if ($('#delc').value.trim().toLowerCase() !== 'видалити') { $('#delerr').textContent = 'Введіть слово «видалити».'; return false; }
+      title: t('delacc.q'),
+      body: `<p>${t('delacc.body', { email: esc(session.user.email) })}</p><label class="field"><span>${t('delacc.label')}</span><input id="delc" autocomplete="off"></label><p class="err" id="delerr"></p>`,
+      buttons: [{ label: t('cancel'), value: null }, { label: t('delacc.btn'), kind: 'bad', value: 'yes', action: () => {
+        if ($('#delc').value.trim().toLowerCase() !== t('delacc.word')) { $('#delerr').textContent = t('delacc.err'); return false; }
       } }],
     });
     if (r !== 'yes') return;
@@ -281,13 +308,13 @@ const STATUS = {
       removeLocal(key);
       session = { user: null, key: null, S: null };
       editor.unload();
-      showLogin('signin', 'Акаунт і всі дошки видалено.');
+      showLogin('signin', t('delacc.done'));
     } catch (ex) {
-      editor.dialog({ title: 'Не вдалося видалити акаунт', body: `<p>${esc(backend.humanError(ex))}</p>` });
+      editor.dialog({ title: t('delacc.fail'), body: `<p>${esc(backend.humanError(ex))}</p>` });
     }
   }
 
-  const askNewPassword = () => changePassword('Задайте новий пароль', '<p>Ви перейшли за посиланням для відновлення. Введіть новий пароль для акаунта.</p>');
+  const askNewPassword = () => changePassword(t('pass.recover.title'), `<p>${t('pass.recover.body')}</p>`);
 
   addEventListener('beforeunload', (e) => {
     flushLocal();
@@ -307,7 +334,7 @@ const STATUS = {
   else if ((getFlag('guest') === '1' || location.hash === '#guest') && !hashErr && !/sign(in|up)/.test(location.hash)) await enterGuest();
   else {
     booting(false);
-    showLogin(location.hash.includes('signup') ? 'signup' : 'signin', hashErr ? 'Посилання застаріло або вже використане. Увійдіть ще раз або надішліть нове.' : '');
+    showLogin(location.hash.includes('signup') ? 'signup' : 'signin', hashErr ? t('link.expired') : '');
   }
   if (hashErr) history.replaceState(null, '', location.pathname);
   addEventListener('hashchange', () => {

@@ -31,6 +31,7 @@ export function createMockBackend() {
     async magicLink(email) { await call('magicLink', { email }); },
     async resetPassword(email) { await call('resetPassword', { email }); },
     async updatePassword(password) { await auth('updatePassword', { password }); },
+    async setLang() { /* мок: мова листів не потрібна */ },
     async signOut() { setUser(null, 'SIGNED_OUT'); },
     async deleteAccount() { await auth('deleteAccount'); setUser(null, 'SIGNED_OUT'); },
     listBoards: () => auth('listBoards'),

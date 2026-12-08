@@ -59,7 +59,7 @@ export function createMockServer() {
 }
 
 export async function device(browser, server, opts = {}) {
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 800 }, acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 800 }, acceptDownloads: true, ...(opts.locale ? { locale: opts.locale } : {}) });
   const state = { offline: false };
   await ctx.exposeFunction('__mockcall', (op, a) => server.handle(op, a));
   await ctx.exposeFunction('__mockoff', () => state.offline);

@@ -2,10 +2,11 @@
 import { createClient } from '@supabase/supabase-js';
 
 import { humanError } from './errors.js';
+import { currentLang } from '../i18n.js';
 export { humanError };
 
 const rowToBoard = (r) => ({ id: r.id, name: r.name, position: r.position, data: r.data || {}, deleted: !!r.deleted, ts: Number(r.client_updated_at) || 0 });
-const userOf = (s) => (s && s.user ? { id: s.user.id, email: s.user.email } : null);
+const userOf = (s) => (s && s.user ? { id: s.user.id, email: s.user.email, lang: (s.user.user_metadata || {}).lang || null } : null);
 
 export function createSupabaseBackend(url, key) {
   const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -24,15 +25,17 @@ export function createSupabaseBackend(url, key) {
       return () => data.subscription.unsubscribe();
     },
     async signUp(email, password) {
-      const d = check(await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect() } }));
+      const d = check(await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect(), data: { lang: currentLang() } } }));
       // Supabase не розкриває, чи пошта вже зайнята: повертає користувача без identities.
       if (d.user && Array.isArray(d.user.identities) && d.user.identities.length === 0) throw new Error('User already registered');
       return { needsConfirm: !d.session };
     },
     async signIn(email, password) { check(await sb.auth.signInWithPassword({ email, password })); },
-    async magicLink(email) { check(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect(), shouldCreateUser: true } })); },
+    async magicLink(email) { check(await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect(), shouldCreateUser: true, data: { lang: currentLang() } } })); },
     async resetPassword(email) { check(await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect() })); },
     async updatePassword(password) { check(await sb.auth.updateUser({ password })); },
+    /** Мова листів (підтвердження, вхід, відновлення) — зберігається в профілі користувача. */
+    async setLang(lang) { check(await sb.auth.updateUser({ data: { lang } })); },
     async signOut() { await sb.auth.signOut(); },
     async deleteAccount() { check(await sb.rpc('delete_account')); await sb.auth.signOut({ scope: 'local' }); },
 

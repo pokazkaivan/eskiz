@@ -3,6 +3,7 @@
 // сервер приймає лише новіші версії (save_board повертає false, якщо його версія новіша),
 // чужі зміни для дошки, яку ви саме редагуєте, відкладаються до кінця жесту/редагування.
 import { normBoard, normLog, normPrefs, boardData } from './model.js';
+import { t as tr } from './i18n.js';
 
 export function createSync({ backend, getState, isBusy, onApplied, onStatus, persist }) {
   let user = null, unsub = null, timer = 0, pushing = false, again = false, backoff = 0, retryT = 0;
@@ -93,7 +94,7 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
     if (r.deleted) {
       if (l && (force || (l.t || 0) <= r.ts)) {
         st.boards.splice(i, 1);
-        if (!st.boards.length) st.boards.push(normBoard({ name: 'Дошка 1' }));
+        if (!st.boards.length) st.boards.push(normBoard({ name: tr('board.n', { n: 1 }) }));
         if (st.current === r.id) st.current = st.boards[0].id;
         onApplied([r.id], { removed: true });
         return true;
@@ -138,7 +139,7 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
     // Порядок як на сервері.
     const pos = new Map(rows.map((r) => [r.id, r.position]));
     st.boards.sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : 1e9) - (pos.has(b.id) ? pos.get(b.id) : 1e9));
-    if (!st.boards.length) st.boards.push(normBoard({ name: 'Дошка 1' }));
+    if (!st.boards.length) st.boards.push(normBoard({ name: tr('board.n', { n: 1 }) }));
     if (!st.boards.some((b) => b.id === st.current)) st.current = st.boards[0].id;
     if (settings) applySettings(settings);
     else if (!st.pristine) st.spending = true;
