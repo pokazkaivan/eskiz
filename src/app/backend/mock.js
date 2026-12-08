@@ -34,6 +34,11 @@ export function createMockBackend() {
     async setLang() { /* мок: мова листів не потрібна */ },
     async signOut() { setUser(null, 'SIGNED_OUT'); },
     async deleteAccount() { await auth('deleteAccount'); setUser(null, 'SIGNED_OUT'); },
+    // Медіа в моку: спільне сховище раннера (кілька «пристроїв»), вміст — data URL.
+    media: {
+      async upload(path, blob) { const u = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); await call('mediaPut', { path, u, uid: user && user.id }); },
+      async download(path) { const u = await call('mediaGet', { path, uid: user && user.id }); if (!u) throw new Error('not found'); return (await fetch(u)).blob(); },
+    },
     listBoards: () => auth('listBoards'),
     getBoard: (id) => auth('getBoard', { id }),
     saveBoard: (b) => auth('saveBoard', { b }),

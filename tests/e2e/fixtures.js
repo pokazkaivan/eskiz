@@ -7,6 +7,7 @@ export function createMockServer() {
   const boards = new Map(); // uid -> Map
   const settings = new Map();
   const events = [];
+  const media = new Map(); // path -> data URL
   let seq = 0;
   const ub = (uid) => boards.get(uid) || (boards.set(uid, new Map()), boards.get(uid));
   const need = (a) => { if (!a.uid) throw new Error('not authenticated'); };
@@ -46,10 +47,12 @@ export function createMockServer() {
       events.push({ seq: ++seq, uid: a.uid, kind: 'settings', row: a.s });
       return true;
     },
+    mediaPut(a) { need(a); if (!a.path.startsWith(a.uid + '/')) throw new Error('row-level security'); media.set(a.path, a.u); return true; },
+    mediaGet(a) { need(a); if (!a.path.startsWith(a.uid + '/')) throw new Error('row-level security'); return media.get(a.path) || null; },
     events(a) { return events.filter((e) => e.uid === a.uid && e.seq > a.since); },
   };
   return {
-    users, boards, settings,
+    users, boards, settings, media,
     confirm(email) { users.get(email).confirmed = true; },
     addUser(email, password = 'password123') { ops.signUp({ email, password }); users.get(email).confirmed = true; return users.get(email).id; },
     handle(op, json) {

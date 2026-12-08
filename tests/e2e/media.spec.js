@@ -1,0 +1,190 @@
+import { test, expect, device, login, makeCard, newBoard } from './fixtures.js';
+
+/** PNG, намальований у браузері: фото без прозорості або кружечок на прозорому тлі. */
+async function png(page, { w = 400, h = 300, cut = false } = {}) {
+  const b64 = await page.evaluate(({ w, h, cut }) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    x.fillStyle = '#e0383e';
+    if (cut) { x.beginPath(); x.arc(w / 2, h / 2, Math.min(w, h) / 3, 0, Math.PI * 2); x.fill(); } else x.fillRect(0, 0, w, h);
+    return c.toDataURL('image/png').split(',')[1];
+  }, { w, h, cut });
+  return { name: cut ? 'cut.png' : 'photo.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') };
+}
+const addImage = async (page, file) => {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#mediabtn')]);
+  await chooser.setFiles(file);
+};
+/** Колір пікселя наліпки (у її власних пікселях). */
+const pixel = (page, id, x, y) => page.evaluate(({ id, x, y }) => {
+  const im = document.querySelector(`#media .media[data-id="${id}"] img`), c = document.createElement('canvas');
+  c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const px = Math.round(x < 0 ? c.width + x : x), py = Math.round(y < 0 ? c.height + y : y);
+  return [...g.getImageData(px, py, 1, 1).data];
+}, { id, x, y });
+
+test('медіа-стікери: додати, контур, рух, масштаб, видалення, зберігаються після перезавантаження', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/app/#guest');
+  await expect(page.locator('body')).not.toHaveClass(/booting/);
+  await newBoard(page, 'Медіа');
+
+  await addImage(page, await png(page));
+  const m = page.locator('#media .media');
+  await expect(m).toHaveCount(1);
+  await expect(m).not.toHaveClass(/loading/);
+  await expect(m).toHaveClass(/sel/);
+  await expect(page.locator('#mbar')).toBeVisible();
+  const id = await m.getAttribute('data-id');
+  // Товстий білий контур навколо фото, всередині — сама картинка.
+  expect((await pixel(page, id, 6, 160)).slice(0, 3)).toEqual([255, 255, 255]);
+  const mid = await pixel(page, id, 200, 160);
+  expect(mid[0]).toBeGreaterThan(200); expect(mid[1]).toBeLessThan(90);
+
+  // Рух.
+  let bb = await m.boundingBox();
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.mouse.down(); await page.mouse.move(bb.x + bb.width / 2 + 150, bb.y + bb.height / 2 + 60, { steps: 5 }); await page.mouse.up();
+  const bb2 = await m.boundingBox();
+  expect(bb2.x - bb.x).toBeGreaterThan(120);
+  // Масштаб за кут зберігає пропорції.
+  const ratio = bb2.width / bb2.height, rz = await page.locator('#media .media.sel .mrz').boundingBox();
+  await page.mouse.move(rz.x + rz.width / 2, rz.y + rz.height / 2);
+  await page.mouse.down(); await page.mouse.move(rz.x + 160, rz.y + 20, { steps: 5 }); await page.mouse.up();
+  bb = await m.boundingBox();
+  expect(bb.width).toBeGreaterThan(bb2.width + 100);
+  expect(Math.abs(bb.width / bb.height - ratio)).toBeLessThan(0.03);
+
+  // Вирізаний PNG: контур повторює форму, кути лишаються прозорими.
+  await addImage(page, await png(page, { w: 300, h: 300, cut: true }));
+  await expect(m).toHaveCount(2);
+  const id2 = await page.locator('#media .media.sel').getAttribute('data-id');
+  await expect(page.locator(`#media .media[data-id="${id2}"]`)).not.toHaveClass(/loading/);
+  expect((await pixel(page, id2, 4, 4))[3]).toBe(0);
+  const ring = await pixel(page, id2, 161 + 100 + 6, 161);
+  expect(Math.min(...ring)).toBeGreaterThan(248); // білий непрозорий (WebP стискає з втратами)
+
+  // Видалення з панелі й скасування.
+  await page.click('#mbar [data-a=del]');
+  await expect(m).toHaveCount(1);
+  await page.keyboard.press('Control+KeyZ');
+  await expect(m).toHaveCount(2);
+
+  // Після перезавантаження картинки беруться з кешу пристрою.
+  await page.reload();
+  await expect(m).toHaveCount(2);
+  await expect(page.locator('#media .media.loading, #media .media.missing')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('стрілки як у Figma: протягнути до картинки, вигнути, прибрати згин, перепривʼязати', async ({ page }) => {
+  await page.goto('/app/#guest');
+  await expect(page.locator('body')).not.toHaveClass(/booting/);
+  await newBoard(page, 'Стрілки');
+  await makeCard(page, 200, 200, 'Звідси', 240, 160);
+  await makeCard(page, 200, 480, 'Запасна', 240, 120);
+  await addImage(page, await png(page));
+  const img = page.locator('#media .media');
+  await expect(img).not.toHaveClass(/loading/);
+  // Відсунути картинку праворуч.
+  let bb = await img.boundingBox();
+  await page.mouse.move(bb.x + 40, bb.y + 40); await page.mouse.down(); await page.mouse.move(bb.x + 40 + 900 - bb.x, bb.y + 40 + 200 - bb.y, { steps: 6 }); await page.mouse.up();
+
+  // Наводимо на картку → з'являються точки; тягнемо від правої до картинки.
+  const card = page.locator('.card', { hasText: 'Звідси' });
+  const cb = await card.boundingBox();
+  await page.mouse.click(1240, 700); // зняти виділення
+  await page.mouse.move(cb.x + 60, cb.y + 60);
+  await expect(page.locator('#links .cd')).toHaveCount(4);
+  const dots = await page.locator('#links .cd').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
+  const right = dots.sort((a, b) => b[0] - a[0])[0];
+  bb = await img.boundingBox();
+  await page.mouse.move(right[0], right[1]);
+  await page.mouse.down();
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 8 });
+  await expect(page.locator('#links path.tmp')).toBeVisible();
+  await expect(img).toHaveClass(/lk-tgt/);
+  await page.mouse.up();
+  await expect(page.locator('#links path.l')).toHaveCount(1);
+  await expect(page.locator('#links path.l.sel')).toHaveCount(1); // нова стрілка одразу виділена
+
+  // Тягнемо за саму лінію — з'являється згин.
+  const d0 = await page.locator('#links path.l').getAttribute('d');
+  const mp = await page.locator('#links .mp').first().boundingBox();
+  await page.mouse.move(mp.x + mp.width / 2, mp.y + mp.height / 2);
+  await page.mouse.down(); await page.mouse.move(mp.x + 20, mp.y + 220, { steps: 6 }); await page.mouse.up();
+  await expect(page.locator('#links .wp')).toHaveCount(1);
+  const d1 = await page.locator('#links path.l').getAttribute('d');
+  expect(d1).not.toBe(d0);
+  expect(d1).toContain('Q'); // заокруглений кут
+  const pts = () => page.evaluate(() => JSON.parse(localStorage.getItem('eskiz:v2:guest')).boards.find((b) => b.name === 'Стрілки').x.links?.[0]?.pts ?? null);
+  await page.waitForTimeout(400);
+  expect((await pts()) || []).toHaveLength(1);
+
+  // Ще один згин через середню точку, потім подвійне клацання прибирає згин.
+  const mp2 = await page.locator('#links .mp').last().boundingBox();
+  await page.mouse.move(mp2.x + mp2.width / 2, mp2.y + mp2.height / 2);
+  await page.mouse.down(); await page.mouse.move(mp2.x + 60, mp2.y + 80, { steps: 4 }); await page.mouse.up();
+  await expect(page.locator('#links .wp')).toHaveCount(2);
+  const wp = await page.locator('#links .wp').first().boundingBox();
+  await page.mouse.dblclick(wp.x + wp.width / 2, wp.y + wp.height / 2);
+  await expect(page.locator('#links .wp')).toHaveCount(1);
+  // «Випрямити».
+  await page.click('#lbar [data-a=straight]');
+  await expect(page.locator('#links .wp')).toHaveCount(0);
+  await page.keyboard.press('Control+KeyZ');
+  await expect(page.locator('#links .wp')).toHaveCount(1);
+
+  // Перепривʼязати кінець стрілки до іншої картки.
+  const eps = await page.locator('#links .ep').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { w: e.dataset.w, x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
+  const eb = eps.find((e) => e.w === 'b'), spare = await page.locator('.card', { hasText: 'Запасна' }).boundingBox();
+  await page.mouse.move(eb.x, eb.y); await page.mouse.down();
+  await page.mouse.move(spare.x + 100, spare.y + 60, { steps: 8 });
+  await page.mouse.up();
+  // Стрілка тепер веде до «Запасної»: її кінець біля картки.
+  const eb2 = await page.locator('#links .ep[data-w=b]').boundingBox(), end = [eb2.x + eb2.width / 2, eb2.y + eb2.height / 2];
+  expect(end[0]).toBeGreaterThan(spare.x - 4); expect(end[0]).toBeLessThan(spare.x + spare.width + 4);
+  expect(end[1]).toBeGreaterThan(spare.y - 4); expect(end[1]).toBeLessThan(spare.y + spare.height + 4);
+
+  // Видалення стрілки з панелі.
+  await page.click('#lbar [data-a=del]');
+  await expect(page.locator('#links path.l')).toHaveCount(0);
+});
+
+test('медіа синхронізуються між пристроями акаунта', async ({ browser, server }) => {
+  server.addUser('media@x.ua');
+  const pc = await device(browser, server), tab = await device(browser, server);
+  await login(pc.page, 'media@x.ua');
+  await newBoard(pc.page, 'Фото');
+  await addImage(pc.page, await png(pc.page));
+  await expect(pc.page.locator('#media .media')).not.toHaveClass(/loading/);
+  await expect(pc.page.locator('#sync')).toHaveAttribute('data-s', 'synced', { timeout: 8000 });
+  await expect.poll(() => server.media.size, { timeout: 8000 }).toBe(1);
+
+  await login(tab.page, 'media@x.ua');
+  await tab.page.click('#bbtn');
+  await tab.page.locator('.bn', { hasText: 'Фото' }).click();
+  await expect(tab.page.locator('#media .media')).toHaveCount(1);
+  await expect(tab.page.locator('#media .media')).not.toHaveClass(/loading|missing/, { timeout: 8000 });
+  expect(await tab.page.locator('#media img').evaluate((i) => i.naturalWidth)).toBeGreaterThan(300);
+  expect([...pc.errors, ...tab.errors]).toEqual([]);
+  await pc.close(); await tab.close();
+});
+
+test('гостьові картинки завантажуються в акаунт після входу', async ({ browser, server }) => {
+  server.addUser('guestmedia@x.ua');
+  const dev = await device(browser, server), page = dev.page;
+  await page.goto('/app/#guest');
+  await expect(page.locator('body')).not.toHaveClass(/booting/);
+  await makeCard(page, 300, 300, 'Гостьова картка');
+  await addImage(page, await png(page));
+  await expect(page.locator('#media .media')).not.toHaveClass(/loading/);
+  await login(page, 'guestmedia@x.ua');
+  await page.click('#dlgf button.pri'); // перенести гостьові дошки
+  await expect.poll(() => server.media.size, { timeout: 10000 }).toBe(1);
+  const [path] = [...server.media.keys()];
+  expect(path.startsWith([...server.users.values()][0].id + '/')).toBe(true);
+  await dev.close();
+});

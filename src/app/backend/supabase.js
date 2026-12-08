@@ -12,6 +12,14 @@ export function createSupabaseBackend(url, key) {
   const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   const redirect = () => location.origin + '/app/';
   const check = ({ error, data }) => { if (error) throw error; return data; };
+  async function removeAllMedia(uid) {
+    for (let i = 0; i < 50; i++) {
+      const { data, error } = await sb.storage.from('media').list(uid, { limit: 1000 });
+      if (error || !data || !data.length) return;
+      const { error: e2 } = await sb.storage.from('media').remove(data.map((f) => uid + '/' + f.name));
+      if (e2) throw e2;
+    }
+  }
 
   return {
     kind: 'supabase',
@@ -37,7 +45,18 @@ export function createSupabaseBackend(url, key) {
     /** Мова листів (підтвердження, вхід, відновлення) — зберігається в профілі користувача. */
     async setLang(lang) { check(await sb.auth.updateUser({ data: { lang } })); },
     async signOut() { await sb.auth.signOut(); },
-    async deleteAccount() { check(await sb.rpc('delete_account')); await sb.auth.signOut({ scope: 'local' }); },
+    async deleteAccount() {
+      // Спершу файли медіа (Storage API), потім сам акаунт. Якщо бакета немає — просто йдемо далі.
+      const { data } = await sb.auth.getUser();
+      if (data && data.user) await removeAllMedia(data.user.id);
+      check(await sb.rpc('delete_account'));
+      await sb.auth.signOut({ scope: 'local' });
+    },
+    /** Медіа-стікери: приватний бакет media, шлях {user_id}/{файл}. */
+    media: {
+      async upload(path, blob) { const { error } = await sb.storage.from('media').upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: '31536000' }); if (error && !/exists|Duplicate/i.test(error.message)) throw error; },
+      async download(path) { const { data, error } = await sb.storage.from('media').download(path); if (error) throw error; return data; },
+    },
 
     async listBoards() {
       const rows = check(await sb.from('boards').select('id,name,position,data,deleted,client_updated_at').order('position'));

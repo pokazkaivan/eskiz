@@ -1,7 +1,7 @@
 // Редактор полотна: картки, маркер, гумка, дошки, історія, графік. Має API для плагінів (бета-фіч).
 import {
   GRID, COLORS, PENS, cname, uid, clamp, r1, dayKey, esc, md, toggleTodoLine, autoDone, setDone,
-  pathD, dseg, fitView, emptyBoard, boardData,
+  pathD, dseg, fitView, emptyBoard, boardData, isEmptyBoard,
 } from './model.js';
 import { t } from './i18n.js';
 
@@ -25,7 +25,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   const B = () => S.boards.find((b) => b.id === S.current) || S.boards[0];
   const findCard = (id) => B().cards.find((c) => c.id === id);
   const cardEl = (id) => cardsEl.querySelector('[data-id="' + id + '"]');
-  const maxZ = () => B().cards.reduce((m, c) => Math.max(m, c.z), 0);
+  // Медіа (бета) ділять з картками спільний порядок шарів.
+  const maxZ = () => B().cards.reduce((m, c) => Math.max(m, c.z), ((B().x && B().x.media) || []).reduce((m, o) => Math.max(m, +o.z || 0), 0));
   const snapN = (n) => (S.prefs.snap ? Math.round(n / GRID) * GRID : Math.round(n));
 
   function toast(s) {
@@ -82,7 +83,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     });
     marks.innerHTML = h;
   }
-  function updEmpty() { const b = B(); $('#empty').hidden = !!(b.cards.length || b.strokes.length); }
+  function updEmpty() { $('#empty').hidden = !isEmptyBoard(B()); }
   function render() {
     commitEdit();
     const b = B();
@@ -571,7 +572,9 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   const api = {
     get state() { return S; },
     board: B, findCard, cardEl, render, toast, dialog, hidePops, dirty, checkpoint, select, openBoard, createBoard,
-    centerOn, setTool, toWorld, fit, on, esc, uid, exportJSON, print,
+    centerOn, setTool, toWorld, fit, on, emit, esc, uid, exportJSON, print, maxZ, snap: snapN, posCard,
+    /** Поточний користувач (null — гість) і бекенд; встановлює main.js. */
+    user: null, backend: null,
     /** Відкрити меню дошок з полем перейменування. */
     renameBoard(id) { hidePops(); $('#bmenu').hidden = false; boardsMenu(id); },
     get tool() { return tool; },
