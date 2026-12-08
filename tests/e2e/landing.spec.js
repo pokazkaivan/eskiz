@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.js';
+import { test, expect, isBeta } from './fixtures.js';
 
 test('лендінг: зміст, посилання, живі картки, без помилок', async ({ page }) => {
   const errors = [];
@@ -34,7 +34,9 @@ test('документи, 404, SEO-файли', async ({ page, request }) => {
   await page.goto('/terms/');
   await expect(page.locator('h1')).toHaveText('Умови користування');
   const robots = await (await request.get('/robots.txt')).text();
-  expect(robots).toContain('Sitemap:');
+  // Бета закрита від пошуковиків, прод — відкритий.
+  if (isBeta()) expect(robots).toContain('Disallow: /\n');
+  else expect(robots).toContain('Sitemap:');
   const sm = await (await request.get('/sitemap.xml')).text();
   expect(sm).toContain('/privacy/');
   expect((await request.get('/og.png')).ok()).toBeTruthy();
