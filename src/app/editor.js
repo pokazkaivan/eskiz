@@ -124,6 +124,16 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   }
   const zoomBy = (f) => zoomAt(innerWidth / 2, innerHeight / 2, B().view.z * f);
   function fit() { B().view = calcFit(B()); applyView(); persist(); }
+  /** Плавно зсунути вигляд на (dx, dy) пікселів екрана. */
+  function panBy(dx, dy) {
+    const v = B().view, x0 = v.x, y0 = v.y, t0 = performance.now(), D = 280;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3), cur = B().view;
+      cur.x = x0 + dx * e; cur.y = y0 + dy * e; applyView();
+      if (k < 1) requestAnimationFrame(step); else persist();
+    };
+    requestAnimationFrame(step);
+  }
   function centerOn(c) {
     const v = B().view, z = Math.max(v.z, 0.8);
     B().view = { z, x: innerWidth / 2 - (c.x + c.w / 2) * z, y: innerHeight / 2 - (c.y + c.h / 2) * z };
@@ -385,8 +395,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     stage.classList.remove('panning');
     if (t === 'plugin') { const [wx, wy] = toWorld(e.clientX, e.clientY); emit('toolUp', { e, wx, wy }); }
     if (t === 'pan') persist();
-    if (t === 'stroke') { const p = g.s.pts; if (p.length === 1) p.push([p[0][0] + 0.1, p[0][1]]); dirty(); }
-    if (t === 'erase' && g.hit) dirty();
+    if (t === 'stroke') { const p = g.s.pts; if (p.length === 1) p.push([p[0][0] + 0.1, p[0][1]]); dirty(); g = null; emit('ink'); }
+    else if (t === 'erase' && g.hit) { dirty(); g = null; emit('ink'); }
     if (t === 'create') {
       ghost.hidden = true;
       const r = g.r && g.r.w >= GRID * 2 && g.r.h >= GRID * 2 ? g.r : { x: g.x0, y: g.y0, w: 264, h: 192 };
@@ -588,7 +598,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   const api = {
     get state() { return S; },
     board: B, findCard, cardEl, render, toast, dialog, hidePops, dirty, checkpoint, select, openBoard, createBoard,
-    centerOn, setTool, toWorld, fit, on, emit, esc, uid, exportJSON, print, maxZ, snap: snapN, posCard,
+    centerOn, panBy, setTool, toWorld, fit, on, emit, esc, uid, exportJSON, print, maxZ, snap: snapN, posCard,
     /** Поточний користувач (null — гість) і бекенд; встановлює main.js. */
     user: null, backend: null,
     /** Відкрити меню дошок з полем перейменування. */
