@@ -3,19 +3,20 @@
 // Файли: кеш у IndexedDB на пристрої + приватний бакет Supabase Storage {u}/{f}.
 import { currentLang } from '../i18n.js';
 import { floatBar, onView, ICONS } from './float.js';
+import { snapAngle, normAngle, resizeKeepCorner, rotBox } from './geom.js';
 
 const L = {
   uk: {
     name: 'Медіа-стікери',
     desc: 'Кнопка «Додати картинку», перетягування файлів на дошку або вставка (Ctrl+V). Картинка стає наліпкою з білим контуром: тягніть, щоб перемістити, кут — щоб змінити розмір.',
     add: 'Додати картинку', adding: 'Додаю картинку…', big: 'Файл завеликий (до 40 МБ)', bad: 'Не вдалося відкрити цю картинку',
-    del: 'Видалити', dup: 'Дублювати', back: 'На задній план', deleted: 'Картинку видалено', missing: 'Картинка недоступна на цьому пристрої', drop: 'Відпустіть, щоб додати на дошку',
+    rot: 'Повернути на 90°', rotHint: 'Тягніть, щоб повернути (Shift — крок 15°). Подвійне клацання — скинути', del: 'Видалити', dup: 'Дублювати', back: 'На задній план', deleted: 'Картинку видалено', missing: 'Картинка недоступна на цьому пристрої', drop: 'Відпустіть, щоб додати на дошку',
   },
   en: {
     name: 'Media stickers',
     desc: 'An “Add image” button, drag files onto the board, or paste (Ctrl+V). The image becomes a sticker with a white outline: drag to move, use the corner to resize.',
     add: 'Add image', adding: 'Adding image…', big: 'File is too large (up to 40 MB)', bad: 'Couldn’t open this image',
-    del: 'Delete', dup: 'Duplicate', back: 'Send to back', deleted: 'Image deleted', missing: 'Image isn’t available on this device', drop: 'Drop to add to the board',
+    rot: 'Rotate 90°', rotHint: 'Drag to rotate (Shift — 15° steps). Double-click to reset', del: 'Delete', dup: 'Duplicate', back: 'Send to back', deleted: 'Image deleted', missing: 'Image isn’t available on this device', drop: 'Drop to add to the board',
   },
 }[currentLang()];
 const ICON = '<svg viewBox="0 0 24 24"><path d="M14 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V10"/><circle cx="9.5" cy="9.5" r="1.6"/><path d="M20 15.5l-4.5-4.5L6 20.5M18 2.5v6M15 5.5h6"/></svg>';
@@ -25,7 +26,7 @@ const MAX_IN = 40 * 1024 * 1024, MAX_PX = 1600, VIEW = 320, MIN = 40;
 const num = (n) => Number.isFinite(+n);
 /** Лише коректні елементи з даних (дані можуть прийти з іншої версії чи бути пошкоджені). */
 export const okItem = (m) => m && typeof m === 'object' && RX_ID.test(m.id) && RX_F.test(m.f) && (m.u == null || RX_ID.test(m.u)) &&
-  num(m.x) && num(m.y) && num(m.w) && num(m.h) && m.w > 0 && m.h > 0;
+  num(m.x) && num(m.y) && num(m.w) && num(m.h) && m.w > 0 && m.h > 0 && (m.r == null || num(m.r));
 
 // ─── IndexedDB: файли на пристрої ────────────────────────────────────────
 let dbp = null;
@@ -110,9 +111,15 @@ export default {
       '#media .media.missing::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font-size:28px;color:var(--mut)}',
       '#media .mrz{position:absolute;right:calc(-9px * var(--iz,1));bottom:calc(-9px * var(--iz,1));width:calc(18px * var(--iz,1));height:calc(18px * var(--iz,1));border-radius:50%;background:#fff;border:calc(2px * var(--iz,1)) solid var(--acc);cursor:nwse-resize;display:none;box-sizing:border-box}',
       '#media .media.sel .mrz{display:block}',
-      '#media .media.drop{animation:mdrop .5s cubic-bezier(.2,.8,.3,1.2)}',
+      '#media .media{transform:rotate(var(--r,0deg));transform-origin:50% 50%}',
+      '#media .mrot{position:absolute;left:50%;top:calc(-50px * var(--iz,1));width:calc(22px * var(--iz,1));height:calc(22px * var(--iz,1));margin-left:calc(-11px * var(--iz,1));border-radius:50%;background:#fff;border:calc(2px * var(--iz,1)) solid var(--acc);cursor:grab;display:none;box-sizing:border-box;touch-action:none}',
+      '#media .mrot::before{content:"";position:absolute;left:50%;top:100%;width:calc(2px * var(--iz,1));height:calc(28px * var(--iz,1));margin-left:calc(-1px * var(--iz,1));background:var(--acc);pointer-events:none}',
+      '#media .mrot::after{content:"";position:absolute;inset:calc(4px * var(--iz,1));border:calc(2px * var(--iz,1)) solid var(--acc);border-right-color:transparent;border-radius:50%}',
+      '#media .media.sel .mrot{display:block}#media .media.rotating{cursor:grabbing}#media .media.rotating .mrot{cursor:grabbing}',
+      '#mang{position:fixed;z-index:30;padding:3px 8px;border-radius:8px;background:var(--ink);color:var(--bg);font:600 12px/1.4 inherit;font-variant-numeric:tabular-nums;pointer-events:none;transform:translate(-50%,-130%)}',
+      '#media .media.drop img{animation:mdrop .5s cubic-bezier(.2,.8,.3,1.2)}',
       '@keyframes mdrop{0%{transform:translateY(-36px) scale(1.08) rotate(-5deg);opacity:0}55%{transform:translateY(3px) scale(.99) rotate(1deg);opacity:1}100%{transform:none}}',
-      '@media (prefers-reduced-motion:reduce){#media .media.drop{animation:none}}',
+      '@media (prefers-reduced-motion:reduce){#media .media.drop img{animation:none}}',
       'body[data-tool=marker] #media .media,body[data-tool=eraser] #media .media{pointer-events:none}',
       'body[data-tool=links] #media .media{cursor:crosshair}',
       '#mdrop{position:fixed;inset:10px;z-index:40;border:3px dashed var(--acc);border-radius:22px;background:rgba(59,108,255,.08);display:grid;place-items:center;font-weight:600;font-size:18px;pointer-events:none}',
@@ -192,12 +199,13 @@ export default {
           el = document.createElement('div');
           el.className = 'media';
           el.dataset.id = m.id;
-          el.innerHTML = '<img alt="" draggable="false"><span class="mrz"></span>';
+          el.innerHTML = '<img alt="" draggable="false"><span class="mrz"></span><span class="mrot" title="' + L.rotHint + '"></span>';
           layer.appendChild(el);
           els.set(m.id, el);
           if (fresh.delete(m.id)) { el.classList.add('drop'); el.addEventListener('animationend', () => el.classList.remove('drop'), { once: true }); }
         }
         Object.assign(el.style, { left: m.x + 'px', top: m.y + 'px', width: m.w + 'px', height: m.h + 'px', zIndex: String(+m.z || 1) });
+        el.style.setProperty('--r', (+m.r || 0) + 'deg');
         el.classList.toggle('sel', m.id === selId);
         const u = urls.get(m.f), img = el.firstChild;
         if (typeof u === 'string' && u !== 'loading') {
@@ -216,7 +224,7 @@ export default {
     function placeBar() {
       const m = selId && find(selId);
       if (!m || drag || api.tool !== 'select') { bar.hide(); return; }
-      bar.show([{ a: 'back', title: L.back, icon: ICONS.back }, { a: 'dup', title: L.dup, icon: ICONS.dup }, { a: 'del', title: L.del, icon: ICONS.trash }], m);
+      bar.show([{ a: 'rot', title: L.rot, icon: ICONS.rotate }, { a: 'back', title: L.back, icon: ICONS.back }, { a: 'dup', title: L.dup, icon: ICONS.dup }, { a: 'del', title: L.del, icon: ICONS.trash }], (() => { const r = rotBox(m), z = api.board().view.z, up = 58 / z; return { x: r.x, y: r.y - up, w: r.w, h: r.h + up }; })());
     }
     api.on('render', draw);
     onView(api, () => placeBar());
@@ -257,11 +265,33 @@ export default {
       m.z = lo - 1;
       api.render();
     }
+    function rotate90(id) {
+      const m = find(id);
+      if (!m) return;
+      api.checkpoint();
+      m.r = normAngle(Math.round(((+m.r || 0) + 90) / 90) * 90);
+      if (!m.r) delete m.r;
+      api.render();
+    }
+    function resetRot(id) {
+      const m = find(id);
+      if (!m || !m.r) return;
+      api.checkpoint();
+      delete m.r;
+      api.render();
+    }
     bar.el.addEventListener('click', (e) => {
       const a = e.target.closest('[data-a]');
       if (!a || !selId) return;
-      ({ del: remove, dup: duplicate, back: toBack })[a.dataset.a](selId);
+      ({ del: remove, dup: duplicate, back: toBack, rot: rotate90 })[a.dataset.a](selId);
     });
+    let lastRot = 0, angEl = null;
+    const showAng = (r, x, y) => {
+      if (!angEl) { angEl = document.createElement('div'); angEl.id = 'mang'; document.body.appendChild(angEl); }
+      angEl.textContent = Math.round(r) + '°';
+      Object.assign(angEl.style, { left: x + 'px', top: y + 'px' });
+    };
+    const hideAng = () => { if (angEl) { angEl.remove(); angEl = null; } };
 
     // ─── Жести: рух і масштаб ────────────────────────────────────────────
     api.on('stageDown', ({ e, wx, wy }) => {
@@ -271,7 +301,11 @@ export default {
       if (!m) return;
       setSel(m.id);
       if ((+m.z || 0) < api.maxZ()) { m.z = api.maxZ() + 1; el.style.zIndex = m.z; }
-      drag = { m, mode: e.target.classList.contains('mrz') ? 'size' : 'move', sx: wx, sy: wy, cx: e.clientX, cy: e.clientY, x: m.x, y: m.y, w: m.w, h: m.h, moved: false };
+      const mode = e.target.classList.contains('mrz') ? 'size' : e.target.classList.contains('mrot') ? 'rot' : 'move';
+      if (mode === 'rot' && Date.now() - lastRot < 350) { lastRot = 0; resetRot(m.id); return true; }
+      if (mode === 'rot') lastRot = Date.now();
+      const ocx = m.x + m.w / 2, ocy = m.y + m.h / 2;
+      drag = { m, mode, sx: wx, sy: wy, cx: e.clientX, cy: e.clientY, x: m.x, y: m.y, w: m.w, h: m.h, r: +m.r || 0, ocx, ocy, a0: Math.atan2(wy - ocy, wx - ocx), moved: false };
       bar.hide();
       return true;
     });
@@ -283,21 +317,32 @@ export default {
         api.checkpoint(); d.moved = true;
       }
       if (d.mode === 'move') { m.x = api.snap(d.x + wx - d.sx); m.y = api.snap(d.y + wy - d.sy); }
-      else {
-        const k = Math.max((d.w + wx - d.sx) / d.w, (d.h + wy - d.sy) / d.h, MIN / Math.min(d.w, d.h));
-        m.w = Math.round(d.w * k); m.h = Math.round(d.h * k);
+      else if (d.mode === 'rot') {
+        const a = d.r + ((Math.atan2(wy - d.ocy, wx - d.ocx) - d.a0) * 180) / Math.PI;
+        const r = snapAngle(a, e.shiftKey);
+        if (r) m.r = r; else delete m.r;
+        showAng(r, e.clientX, e.clientY);
+      } else {
+        // Тягнемо кут у системі координат самої картинки (вона може бути повернута).
+        const t = (-d.r * Math.PI) / 180, dx = wx - d.sx, dy = wy - d.sy, lx = dx * Math.cos(t) - dy * Math.sin(t), ly = dx * Math.sin(t) + dy * Math.cos(t);
+        const k = Math.max((d.w + lx) / d.w, (d.h + ly) / d.h, MIN / Math.min(d.w, d.h));
+        const nw = Math.round(d.w * k), nh = Math.round(d.h * k), p = d.r ? resizeKeepCorner({ x: d.x, y: d.y, w: d.w, h: d.h, r: d.r }, nw, nh) : { x: d.x, y: d.y };
+        m.w = nw; m.h = nh; m.x = p.x; m.y = p.y;
       }
       const el = els.get(m.id);
-      if (el) Object.assign(el.style, { left: m.x + 'px', top: m.y + 'px', width: m.w + 'px', height: m.h + 'px' });
+      if (el) { Object.assign(el.style, { left: m.x + 'px', top: m.y + 'px', width: m.w + 'px', height: m.h + 'px' }); el.style.setProperty('--r', (+m.r || 0) + 'deg'); el.classList.toggle('rotating', d.mode === 'rot'); }
       api.emit('render');
       return true;
     });
     api.on('toolUp', () => {
       if (!drag) return;
       const moved = drag.moved;
+      hideAng();
+      const el = els.get(drag.m.id);
+      if (el) el.classList.remove('rotating');
       drag = null;
       if (moved) api.dirty();
-      draw();
+      api.emit('render'); // і стрілки знову покажуть точки
     });
     api.on('keydown', (e) => {
       if (!selId) return;
@@ -368,6 +413,6 @@ export default {
     });
 
     // Для інших плагінів (зв'язки, експорт PNG).
-    api.media = { items, selected: () => selId, img: (id) => { const el = els.get(id); const i = el && el.firstChild; return i && i.complete && i.naturalWidth ? i : null; } };
+    api.media = { items, selected: () => selId, dragging: () => !!(drag && drag.moved), img: (id) => { const el = els.get(id); const i = el && el.firstChild; return i && i.complete && i.naturalWidth ? i : null; } };
   },
 };

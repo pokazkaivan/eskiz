@@ -6,7 +6,7 @@ const L = {
   en: { name: 'Export to PNG', desc: 'A “Save as image” button: the current board as a high-quality PNG.', btn: 'Save board as image (PNG)', done: 'Image saved' },
 }[currentLang()];
 import { pathD, bounds, dayKey } from '../model.js';
-import { linkPoints, roundedPath, cleanPts } from './geom.js';
+import { linkPoints, roundedPath, cleanPts, rotBox } from './geom.js';
 
 const ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>';
 const CARD = { y: ['#ffd84d', '#2a2205'], o: ['#ffa463', '#2b1506'], p: ['#ff9cc6', '#2d0a19'], v: ['#bfa9ff', '#1b1033'], b: ['#82c2ff', '#061a2e'], g: ['#8fe0a0', '#08240f'] };
@@ -44,7 +44,9 @@ export function renderBoard(board, { dark = false, scale = 2, media = [], img = 
       const im = img(c.id);
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,.16)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
-      if (im) ctx.drawImage(im, c.x, c.y, c.w, c.h);
+      ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
+      if (+c.r) ctx.rotate((+c.r * Math.PI) / 180);
+      if (im) ctx.drawImage(im, -c.w / 2, -c.h / 2, c.w, c.h);
       ctx.restore();
       continue;
     }
@@ -78,7 +80,7 @@ export function renderBoard(board, { dark = false, scale = 2, media = [], img = 
     ctx.restore();
   }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const byId = new Map([...board.cards, ...media].map((c) => [c.id, c]));
+  const byId = new Map([...board.cards, ...media.map(rotBox)].map((c) => [c.id, c]));
   ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.75;
   for (const l of (board.x && board.x.links) || []) {
     const A = byId.get(l.a), B = byId.get(l.b);

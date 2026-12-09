@@ -2,7 +2,7 @@
 // виділену стрілку можна вигинати (тягніть за лінію або за точки), двічі клацніть по згину — прибрати.
 // Дані — board.x.links: {id, a, b, pts?: [[x, y], ...]}. Прод ці дані не бачить, але й не стирає.
 import { currentLang } from '../i18n.js';
-import { center, linkPoints, roundedPath, nearestSeg, align, cleanPts } from './geom.js';
+import { center, linkPoints, rotBox, roundedPath, nearestSeg, align, cleanPts } from './geom.js';
 import { floatBar, onView, ICONS } from './float.js';
 
 const L = {
@@ -59,7 +59,7 @@ export default {
     function objects() {
       const b = api.board(), m = new Map();
       for (const c of b.cards) m.set(c.id, c);
-      for (const o of mediaItems(b)) m.set(o.id, o);
+      for (const o of mediaItems(b)) m.set(o.id, rotBox(o));
       return m;
     }
     const domOf = (id) => api.cardEl(id) || document.querySelector('#media .media[data-id="' + id + '"]');
@@ -101,11 +101,15 @@ export default {
         for (let i = 1; i < P.length - 1; i++) h += circ('wp', P[i][0], P[i][1], 6 / z, `data-i="${i - 1}"`);
       }
       // Точки для нової стрілки: на наведеному або виділеному об'єкті.
-      const tid = drag ? null : hover || api.selected || (api.media && api.media.selected());
+      const tid = drag || (api.media && api.media.dragging && api.media.dragging()) ? null : hover || api.selected || (api.media && api.media.selected());
       const t = tid && (api.tool === 'select' || api.tool === 'links') && objs.get(tid);
       if (t) {
-        const o = 16 / z, [cx, cy] = center(t);
-        for (const [x, y] of [[cx, t.y - o], [t.x + t.w + o, cy], [cx, t.y + t.h + o], [t.x - o, cy]]) h += circ('cd', x, y, 5.5 / z, `data-o="${api.esc(t.id)}"`);
+        // Точки посередині сторін; у повернутої картинки — на її справжніх краях.
+        const raw = (api.media && api.media.items().find((m) => m.id === tid)) || t, o = 16 / z, [cx, cy] = center(raw);
+        const a = ((+raw.r || 0) * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
+        for (const [dx, dy] of [[0, -raw.h / 2 - o], [raw.w / 2 + o, 0], [0, raw.h / 2 + o], [-raw.w / 2 - o, 0]]) {
+          h += circ('cd', cx + dx * co - dy * si, cy + dx * si + dy * co, 5.5 / z, `data-o="${api.esc(t.id)}"`);
+        }
       }
       gH.innerHTML = h;
     }

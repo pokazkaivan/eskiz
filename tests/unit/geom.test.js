@@ -36,3 +36,29 @@ describe('геометрія стрілок', () => {
     expect(bounds(b)).toEqual({ x0: -80, y0: 0, x1: 550, y1: 540 });
   });
 });
+
+import { normAngle, snapAngle, rotBox, resizeKeepCorner } from '../../src/app/plugins/geom.js';
+describe('поворот картинок', () => {
+  it('кут нормалізується й прилипає', () => {
+    expect(normAngle(270)).toBe(-90);
+    expect(normAngle(-190)).toBe(170);
+    expect(snapAngle(88, false)).toBe(90);
+    expect(snapAngle(-3, false)).toBe(0);
+    expect(snapAngle(37.2, false)).toBe(37.2);
+    expect(snapAngle(37.2, true)).toBe(30);
+    expect(snapAngle(52, true)).toBe(45);
+  });
+  it('охоплюючий прямокутник повернутої картинки', () => {
+    const o = { x: 0, y: 0, w: 200, h: 100 };
+    expect(rotBox(o)).toBe(o);
+    const r = rotBox({ ...o, r: 90 });
+    expect(r.w).toBeCloseTo(100); expect(r.h).toBeCloseTo(200); expect(r.x).toBeCloseTo(50); expect(r.y).toBeCloseTo(-50);
+    expect(rotBox({ ...o, r: 45 }).w).toBeCloseTo(300 / Math.SQRT2);
+  });
+  it('зміна розміру повернутої картинки тримає її верхній лівий кут на місці', () => {
+    const o = { x: 0, y: 0, w: 200, h: 100, r: 30 };
+    const corner = (q) => { const t = (q.r * Math.PI) / 180, cx = q.x + q.w / 2, cy = q.y + q.h / 2; return [cx + (-q.w / 2) * Math.cos(t) - (-q.h / 2) * Math.sin(t), cy + (-q.w / 2) * Math.sin(t) + (-q.h / 2) * Math.cos(t)]; };
+    const p = resizeKeepCorner(o, 400, 200), a = corner(o), b = corner({ ...p, w: 400, h: 200, r: 30 });
+    expect(Math.abs(a[0] - b[0])).toBeLessThan(1); expect(Math.abs(a[1] - b[1])).toBeLessThan(1);
+  });
+});

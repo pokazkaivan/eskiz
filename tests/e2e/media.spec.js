@@ -188,3 +188,73 @@ test('гостьові картинки завантажуються в акау
   expect(path.startsWith([...server.users.values()][0].id + '/')).toBe(true);
   await dev.close();
 });
+
+test('поворот картинки: ручка, прилипання, Shift, +90°, скидання, масштаб повернутої', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/app/#guest');
+  await expect(page.locator('body')).not.toHaveClass(/booting/);
+  await newBoard(page, 'Поворот');
+  await addImage(page, await png(page));
+  const m = page.locator('#media .media');
+  await expect(m).not.toHaveClass(/loading/);
+  await page.waitForTimeout(600); // анімація падіння
+  const rot = () => page.evaluate(() => JSON.parse(localStorage.getItem('eskiz:v2:guest')).boards.find((b) => b.name === 'Поворот').x.media[0].r ?? 0);
+  const center = async () => { const b = await m.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const [cx, cy] = await center();
+  const h = await page.locator('#media .media.sel .mrot').boundingBox();
+  expect(h.y + h.height).toBeLessThan(cy); // ручка над картинкою
+
+  // Тягнемо ручку на ~37° за годинниковою стрілкою: вільний кут.
+  const R = cy - (h.y + h.height / 2), aim = (deg) => [cx + R * Math.sin((deg * Math.PI) / 180), cy - R * Math.cos((deg * Math.PI) / 180)];
+  await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
+  for (const d of [10, 25, 37]) await page.mouse.move(...aim(d), { steps: 3 });
+  await expect(page.locator('#mang')).toHaveText(/^3[5-9]°$/);
+  await page.mouse.up();
+  await expect(page.locator('#mang')).toHaveCount(0);
+  await page.waitForTimeout(400);
+  const r1 = await rot();
+  expect(r1).toBeGreaterThan(33); expect(r1).toBeLessThan(41);
+  expect(await m.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none');
+
+  // З Shift — кратне 15°; біля 90° — прилипає рівно до 90.
+  let hb = await page.locator('#media .media.sel .mrot').boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
+  await page.keyboard.down('Shift');
+  for (const d of [45, 55, 62]) await page.mouse.move(...aim(d), { steps: 3 });
+  await page.mouse.up(); await page.keyboard.up('Shift');
+  await page.waitForTimeout(400);
+  expect((await rot()) % 15).toBe(0);
+  hb = await page.locator('#media .media.sel .mrot').boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
+  for (const d of [70, 80, 88]) await page.mouse.move(...aim(d), { steps: 3 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  expect(await rot()).toBe(90);
+
+  // +90° з панелі; скасування повертає назад.
+  await page.click('#mbar [data-a=rot]');
+  await page.waitForTimeout(300);
+  expect(await rot()).toBe(180);
+  await page.keyboard.press('Control+KeyZ');
+  await page.waitForTimeout(300);
+  expect(await rot()).toBe(90);
+
+  // Масштаб повернутої картинки: розмір росте, пропорції ті самі.
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('eskiz:v2:guest')).boards.find((b) => b.name === 'Поворот').x.media[0]);
+  const rz = await page.locator('#media .media.sel .mrz').boundingBox();
+  await page.mouse.move(rz.x + rz.width / 2, rz.y + rz.height / 2); await page.mouse.down();
+  await page.mouse.move(rz.x - 60, rz.y + 120, { steps: 6 }); await page.mouse.up(); // при 90° «праворуч-вниз» картинки — це ліворуч-вниз на екрані
+  await page.waitForTimeout(400);
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('eskiz:v2:guest')).boards.find((b) => b.name === 'Поворот').x.media[0]);
+  expect(after.w).toBeGreaterThan(before.w + 40);
+  expect(Math.abs(after.w / after.h - before.w / before.h)).toBeLessThan(0.03);
+  expect(after.r).toBe(90);
+
+  // Подвійне клацання по ручці — скидає поворот.
+  const hr = await page.locator('#media .media.sel .mrot').boundingBox();
+  await page.mouse.dblclick(hr.x + hr.width / 2, hr.y + hr.height / 2);
+  await page.waitForTimeout(400);
+  expect(await rot()).toBe(0);
+  expect(errors).toEqual([]);
+});
