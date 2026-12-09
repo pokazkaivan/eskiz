@@ -72,3 +72,41 @@ describe('кошик', () => {
     expect(b.S.trash).toHaveLength(0);
   });
 });
+
+describe('синхронізація: зміна під час відправлення', () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-09T10:00:00Z')); });
+  afterEach(() => vi.useRealTimers());
+
+  it('«назавжди» одразу після видалення (поки видалення ще летить) доходить до сервера', async () => {
+    const server = createServer();
+    const a = device(server, st([{ id: 'b1', name: 'Перша', cards: [card('c1')] }, { id: 'b2', name: 'Друга', cards: [card('c2')] }]));
+    await a.sync.start(USER); await tick();
+    // Повільний сервер: збереження триває 2 с.
+    const be = server.backendFor(USER.id), save = be.saveBoard.bind(be);
+    const slow = { ...be, saveBoard: async (b) => { await new Promise((r) => setTimeout(r, 2000)); return save(b); } };
+    a.sync = createSync({ backend: slow, getState: () => a.S, isBusy: () => false, onApplied: () => {}, onStatus: () => {}, persist: () => {} });
+    await a.sync.start(USER); await tick(3000);
+    a.del('b2');
+    await tick(900); // видалення вже відправляється
+    a.S.trash = []; a.S.tomb.b2 = Date.now(); a.sync.markDirty(['b2']);
+    await tick(8000);
+    const row = server.boards.get('u1').get('b2');
+    expect(row.deleted).toBe(true);
+    expect(row.data).toEqual({});
+    expect(a.S.pending).toEqual([]);
+  });
+
+  it('редагування під час відправлення не губиться', async () => {
+    const server = createServer();
+    const a = device(server, st([{ id: 'b1', name: 'Перша', cards: [card('c1')] }]));
+    const be = server.backendFor(USER.id), save = be.saveBoard.bind(be);
+    a.sync = createSync({ backend: { ...be, saveBoard: async (b) => { await new Promise((r) => setTimeout(r, 2000)); return save(b); } }, getState: () => a.S, isBusy: () => false, onApplied: () => {}, onStatus: () => {}, persist: () => {} });
+    await a.sync.start(USER); await tick(3000);
+    const b = a.S.boards[0];
+    b.name = 'Версія 1'; b.t = Date.now(); a.sync.markDirty(['b1']);
+    await tick(900);
+    b.name = 'Версія 2'; b.t = Date.now(); a.sync.markDirty(['b1']);
+    await tick(8000);
+    expect(server.boards.get('u1').get('b1').name).toBe('Версія 2');
+  });
+});

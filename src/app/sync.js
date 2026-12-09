@@ -14,9 +14,12 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
   const settingsKey = () => JSON.stringify([S().prefs, S().log]);
 
   const pendingSet = () => new Set(S().pending);
+  // Лічильник змін кожної дошки: зміна, зроблена поки попередня версія летить на сервер,
+  // не має загубитися, коли відповідь прийде (тоді дошка лишається в черзі).
+  const gen = new Map();
   function addPending(ids) {
     const p = pendingSet();
-    ids.forEach((id) => p.add(id));
+    ids.forEach((id) => { p.add(id); gen.set(id, (gen.get(id) || 0) + 1); });
     S().pending = [...p];
   }
   function dropPending(id) { S().pending = S().pending.filter((x) => x !== id); }
@@ -47,6 +50,7 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
     try {
       const st = S();
       for (const id of [...st.pending]) {
+        const g = gen.get(id);
         const i = st.boards.findIndex((b) => b.id === id);
         const b = st.boards[i];
         let ok;
@@ -69,6 +73,8 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
           const r = await backend.getBoard(id);
           dropPending(id);
           if (r) applyRow(r, true);
+        } else if (gen.get(id) !== g) {
+          again = true; // поки зберігали, дошку змінили — відправимо ще раз
         } else {
           dropPending(id);
           if (!b) delete st.tomb[id];
