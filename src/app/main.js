@@ -180,7 +180,7 @@ applyTheme();
       it('export', 'dl', t('acc.export')) + it('import', 'up', t('acc.import')) + it('print', 'pr', t('acc.print')) +
       '<div class="msep"></div>' +
       (u ? it('pass', 'key', t('acc.pass')) + it('logout', 'out', t('acc.logout')) + it('delete', 'del', t('acc.delete'), 'bad') + '<div class="msep"></div>' : '') +
-      `<a class="mi" href="${currentLang() === 'uk' ? '/uk/' : '/'}">${IC.home}${t('acc.about')}</a>`;
+      `<a class="mi" href="${siteOrigin()}${currentLang() === 'uk' ? '/uk/' : '/'}">${IC.home}${t('acc.about')}</a>`;
   }
   // ─── Мова й тема ───────────────────────────────────────────────────────
   const LANG_NAMES = { en: 'English', uk: 'Українська' };
