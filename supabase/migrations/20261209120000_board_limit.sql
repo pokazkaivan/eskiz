@@ -20,7 +20,11 @@ begin
   if new.deleted then return new; end if;
   -- Оновлення вже активної дошки (зокрема upsert у save_board) — не нова дошка.
   if tg_op = 'UPDATE' and not old.deleted then return new; end if;
-  if tg_op = 'INSERT' and exists (select 1 from public.boards b where b.user_id = new.user_id and b.id = new.id and not b.deleted) then
+  -- Upsert дошки, яка вже є активною, або застарілий запис (сервер має новішу версію, upsert нічого не змінить).
+  if tg_op = 'INSERT' and exists (
+    select 1 from public.boards b where b.user_id = new.user_id and b.id = new.id
+      and (not b.deleted or b.client_updated_at > new.client_updated_at)
+  ) then
     return new;
   end if;
   if (select count(*) from public.boards b where b.user_id = new.user_id and not b.deleted and b.id <> new.id) >= lim then
