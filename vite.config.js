@@ -54,8 +54,6 @@ export default defineConfig(({ mode }) => {
           ukPrivacy: resolve(import.meta.dirname, 'uk/privacy/index.html'),
           ukTerms: resolve(import.meta.dirname, 'uk/terms/index.html'),
           notfound: resolve(import.meta.dirname, '404.html'),
-          // ТИМЧАСОВО (лише бета): перенесення акаунта з основної бази в базу бети.
-          migrate: resolve(import.meta.dirname, 'migrate/index.html'),
         },
       },
     },
