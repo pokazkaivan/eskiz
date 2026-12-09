@@ -14,6 +14,12 @@ export default defineConfig(({ mode }) => {
       : process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL
       : 'http://localhost:5173')).replace(/\/$/, '');
   process.env.VITE_SITE_URL = site;
+  // Бета має власну, окрему базу (Supabase-проєкт eskiz-beta): дані бети й проду ніколи не змішуються.
+  // Ключ публічний (publishable), доступ обмежують правила RLS. Прод цих значень не бачить — лише гілка beta.
+  if (process.env.VERCEL_GIT_COMMIT_REF === 'beta' && env.VITE_BACKEND !== 'mock') {
+    process.env.VITE_SUPABASE_URL = 'https://ekrupnwlzezzuqvihpfu.supabase.co';
+    process.env.VITE_SUPABASE_ANON_KEY = 'sb_publishable_f1rXjlhdCRVEA8l-gtFFfg_NFRjakO9';
+  }
   // Застосунок на власних доменах — на піддомені app. (app.eskiz.me, app.beta.eskiz.me), деінде — під /app/.
   process.env.VITE_APP_URL = /^https:\/\/(beta\.)?eskiz\.me$/.test(site) ? site.replace('://', '://app.') : site + '/app';
   // Індексація пошуковиками вимкнена, доки не задано VITE_INDEXING=on (до релізу сайт закритий).
