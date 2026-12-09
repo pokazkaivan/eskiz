@@ -78,7 +78,6 @@ export function renderBoard(board, { dark = false, scale = 2, media = [], img = 
     ctx.restore();
   }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const s of board.strokes) { ctx.strokeStyle = s.c === 'k' ? ink : PEN[s.c]; ctx.lineWidth = s.w; ctx.stroke(new Path2D(pathD(s.pts))); }
   const byId = new Map([...board.cards, ...media].map((c) => [c.id, c]));
   ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.75;
   for (const l of (board.x && board.x.links) || []) {
@@ -88,6 +87,9 @@ export function renderBoard(board, { dark = false, scale = 2, media = [], img = 
     ctx.stroke(new Path2D(roundedPath(P, 16)));
     ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 11 * Math.cos(ang - 0.45), y2 - 11 * Math.sin(ang - 0.45)); ctx.lineTo(x2 - 11 * Math.cos(ang + 0.45), y2 - 11 * Math.sin(ang + 0.45)); ctx.fill();
   }
+  // Малюнок маркером — поверх усього, як на полотні.
+  ctx.globalAlpha = 1;
+  for (const s of board.strokes) { ctx.strokeStyle = s.c === 'k' ? ink : PEN[s.c]; ctx.lineWidth = s.w; ctx.stroke(new Path2D(pathD(s.pts))); }
   return cv;
 }
 

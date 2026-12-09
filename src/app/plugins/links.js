@@ -34,7 +34,7 @@ export default {
     const gL = svg.querySelector('.ls'), gH = svg.querySelector('.hs'), tmp = svg.querySelector('.tmp');
     const style = document.createElement('style');
     style.textContent = [
-      '#links{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:100000}',
+      '#links{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:2}',
       '#links path.l,#links path.tmp{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;opacity:.75}',
       '#links path.tmp{stroke:var(--acc);opacity:1;stroke-dasharray:6 6}',
       '#links path.l.sel{stroke:var(--acc);opacity:1;stroke-width:3}',

@@ -212,6 +212,13 @@ export function mergeGuestBoards(accountBoards, guestBoards, now = Date.now()) {
   return { boards: out, added, idMap };
 }
 
+/** Напрям рівної лінії (Shift): найближчий з 8 — горизонталь, вертикаль або діагональ. Одиничний вектор. */
+export function lineDir(dx, dy) {
+  const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+  const r = (n) => (Math.abs(n) < 1e-9 ? 0 : n);
+  return [r(Math.cos(a)), r(Math.sin(a))];
+}
+
 export function pathD(p) {
   if (p.length < 3) {
     const a = p[0], b = p[1] || [a[0] + 0.1, a[1]];

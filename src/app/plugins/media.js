@@ -120,7 +120,8 @@ export default {
     document.head.appendChild(style);
     const layer = document.createElement('div');
     layer.id = 'media';
-    api.world.insertBefore(layer, api.world.querySelector('#cards'));
+    const cardsEl = api.world.querySelector('#cards');
+    cardsEl.parentNode.insertBefore(layer, cardsEl); // #layer: спільний порядок z з картками, малюнок маркером згори
 
     const urls = new Map(), els = new Map(), fresh = new Set(), uploaded = new Set();
     let selId = null, drag = null;
