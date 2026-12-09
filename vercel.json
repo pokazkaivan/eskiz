@@ -87,9 +87,9 @@
       ]
     }
   ],
-  "redirects": [
+  "routes": [
     {
-      "source": "/app/:path*",
+      "src": "^/app(?:/(.*))?$",
       "has": [
         {
           "type": "host",
@@ -98,11 +98,13 @@
           }
         }
       ],
-      "destination": "https://app.eskiz.me/:path*",
-      "permanent": true
+      "status": 308,
+      "headers": {
+        "Location": "https://app.eskiz.me/$1"
+      }
     },
     {
-      "source": "/app/:path*",
+      "src": "^/app(?:/(.*))?$",
       "has": [
         {
           "type": "host",
@@ -111,11 +113,13 @@
           }
         }
       ],
-      "destination": "/:path*",
-      "permanent": true
+      "status": 308,
+      "headers": {
+        "Location": "/$1"
+      }
     },
     {
-      "source": "/:page(privacy|terms|uk)/:path*",
+      "src": "^/(privacy|terms|uk)(/.*)?$",
       "has": [
         {
           "type": "host",
@@ -124,11 +128,28 @@
           }
         }
       ],
-      "destination": "https://eskiz.me/:page/:path*",
-      "permanent": true
+      "status": 308,
+      "headers": {
+        "Location": "https://eskiz.me/$1$2"
+      }
     },
     {
-      "source": "/app/:path*",
+      "src": "^/$",
+      "has": [
+        {
+          "type": "host",
+          "value": {
+            "eq": "app.eskiz.me"
+          }
+        }
+      ],
+      "dest": "/app/index.html",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
+    },
+    {
+      "src": "^/app(?:/(.*))?$",
       "has": [
         {
           "type": "host",
@@ -137,11 +158,13 @@
           }
         }
       ],
-      "destination": "https://app.beta.eskiz.me/:path*",
-      "permanent": true
+      "status": 308,
+      "headers": {
+        "Location": "https://app.beta.eskiz.me/$1"
+      }
     },
     {
-      "source": "/app/:path*",
+      "src": "^/app(?:/(.*))?$",
       "has": [
         {
           "type": "host",
@@ -150,11 +173,13 @@
           }
         }
       ],
-      "destination": "/:path*",
-      "permanent": true
+      "status": 308,
+      "headers": {
+        "Location": "/$1"
+      }
     },
     {
-      "source": "/:page(privacy|terms|uk)/:path*",
+      "src": "^/(privacy|terms|uk)(/.*)?$",
       "has": [
         {
           "type": "host",
@@ -163,25 +188,13 @@
           }
         }
       ],
-      "destination": "https://beta.eskiz.me/:page/:path*",
-      "permanent": true
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": {
-            "eq": "app.eskiz.me"
-          }
-        }
-      ],
-      "destination": "/app/"
+      "status": 308,
+      "headers": {
+        "Location": "https://beta.eskiz.me/$1$2"
+      }
     },
     {
-      "source": "/",
+      "src": "^/$",
       "has": [
         {
           "type": "host",
@@ -190,7 +203,10 @@
           }
         }
       ],
-      "destination": "/app/"
+      "dest": "/app/index.html",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow"
+      }
     }
   ]
 }

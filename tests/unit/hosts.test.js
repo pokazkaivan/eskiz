@@ -24,14 +24,20 @@ describe('застосунок на піддомені app.', () => {
   });
   it('vercel.json: точні хости, без петель переадресації', () => {
     const v = JSON.parse(readFileSync('vercel.json', 'utf8'));
-    const rules = [...v.redirects, ...v.rewrites];
-    for (const r of rules) for (const h of r.has || []) expect(h.value).toHaveProperty('eq');
-    // Переадресація з основного домену веде лише на app., а з app. — лише на основний домен або в корінь.
-    for (const r of v.redirects) {
-      const from = r.has[0].value.eq;
-      if (from.startsWith('app.')) expect(r.destination.startsWith('/') || r.destination.startsWith('https://' + from.slice(4) + '/')).toBe(true);
-      else expect(r.destination.startsWith('https://app.' + from + '/')).toBe(true);
+    for (const r of v.routes) for (const h of r.has || []) expect(h.value).toHaveProperty('eq');
+    const re = (r) => new RegExp(r.src);
+    for (const r of v.routes.filter((x) => x.status === 308)) {
+      const from = r.has[0].value.eq, to = r.headers.Location;
+      if (from.startsWith('app.')) expect(to.startsWith('/') || to.startsWith('https://' + from.slice(4) + '/')).toBe(true);
+      else expect(to.startsWith('https://app.' + from + '/')).toBe(true);
     }
-    expect(v.rewrites.map((r) => r.has[0].value.eq).sort()).toEqual(['app.beta.eskiz.me', 'app.eskiz.me']);
+    // /app/ з кінцевою скісною рискою, /app і /app/x/ ловляться; /apple — ні.
+    const old = v.routes.find((r) => r.has[0].value.eq === 'beta.eskiz.me');
+    for (const p of ['/app/', '/app', '/app/x/']) expect(re(old).test(p)).toBe(true);
+    expect(re(old).test('/apple/')).toBe(false);
+    expect('/app/'.replace(re(old), old.headers.Location)).toBe('https://app.beta.eskiz.me/');
+    const doc = v.routes.find((r) => r.has[0].value.eq === 'app.eskiz.me' && r.src.includes('privacy'));
+    expect('/uk/terms/'.replace(re(doc), doc.headers.Location)).toBe('https://eskiz.me/uk/terms/');
+    expect(v.routes.filter((r) => r.dest).map((r) => r.has[0].value.eq).sort()).toEqual(['app.beta.eskiz.me', 'app.eskiz.me']);
   });
 });
