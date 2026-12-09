@@ -33,6 +33,8 @@ export function createMockServer() {
       need(a);
       const m = ub(a.uid), cur = m.get(a.b.id);
       if (cur && cur.ts > a.b.ts) return false;
+      // Як тригер boards_limit у базі: нова активна дошка понад ліміт — помилка.
+      if (!a.b.deleted && !(cur && !cur.deleted) && [...m.values()].filter((r) => !r.deleted && r.id !== a.b.id).length >= 5) throw new Error('board_limit: 5 boards max');
       const row = { id: a.b.id, name: a.b.name, position: a.b.position, data: a.b.data, deleted: !!a.b.deleted, ts: a.b.ts };
       m.set(row.id, row);
       events.push({ seq: ++seq, uid: a.uid, kind: 'board', row });

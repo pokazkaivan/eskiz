@@ -5,7 +5,7 @@
 import { normBoard, normLog, normPrefs, boardData } from './model.js';
 import { t as tr } from './i18n.js';
 
-export function createSync({ backend, getState, isBusy, onApplied, onStatus, persist }) {
+export function createSync({ backend, getState, isBusy, onApplied, onStatus, persist, onLimit = () => {} }) {
   let user = null, unsub = null, timer = 0, pushing = false, again = false, backoff = 0, retryT = 0;
   let status = 'idle', live = false, lastSettings = '';
   const deferred = new Map();
@@ -50,9 +50,16 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
         const i = st.boards.findIndex((b) => b.id === id);
         const b = st.boards[i];
         let ok;
-        if (b) ok = await backend.saveBoard({ id, name: b.name, position: i, data: boardData(b), ts: b.t || Date.now(), deleted: false });
-        else if (st.tomb[id]) ok = await backend.saveBoard({ id, name: 'deleted', position: 0, data: {}, ts: st.tomb[id], deleted: true });
-        else { dropPending(id); continue; }
+        if (b) {
+          try { ok = await backend.saveBoard({ id, name: b.name, position: i, data: boardData(b), ts: b.t || Date.now(), deleted: false }); }
+          catch (e) {
+            // Ліміт дощок на сервері (наприклад, дві офлайн-сесії створили по дошці): лишаємо дошку локально.
+            if (/board_limit/.test(String(e && (e.message || e.hint) || e))) { dropPending(id); onLimit(b); persist(); continue; }
+            throw e;
+          }
+        }
+        if (!b && st.tomb[id]) ok = await backend.saveBoard({ id, name: 'deleted', position: 0, data: {}, ts: st.tomb[id], deleted: true });
+        else if (!b) { dropPending(id); continue; }
         if (!ok) {
           // На сервері новіша версія — беремо її.
           const r = await backend.getBoard(id);

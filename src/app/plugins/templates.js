@@ -86,7 +86,7 @@ export default {
         if (!v) return;
         const t = TEMPLATES[v];
         const nb = v === 'empty' ? api.createBoard() : api.createBoard({ name: t.name, cards: t.cards(api) });
-        api.renameBoard(nb.id);
+        if (nb) api.renameBoard(nb.id); // null — ліміт дощок (повідомлення вже показано)
       });
       return true;
     });
