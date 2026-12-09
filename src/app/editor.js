@@ -1,7 +1,7 @@
 // Редактор полотна: картки, маркер, гумка, дошки, історія, графік. Має API для плагінів (бета-фіч).
 import {
   GRID, COLORS, PENS, cname, uid, clamp, r1, dayKey, esc, md, toggleTodoLine, autoDone, setDone,
-  pathD, lineDir, dseg, fitView, emptyBoard, boardData, BOARD_LIMIT,
+  pathD, lineDir, dseg, fitView, emptyBoard, boardData, BOARD_LIMIT, TRASH_DAYS, trashUntil, putTrash, dropTrash,
 } from './model.js';
 import { t } from './i18n.js';
 
@@ -15,7 +15,7 @@ const CORE_TOOLS = ['select', 'card', 'marker', 'eraser'];
 export function createEditor({ onChange, onPersist, onIdle }) {
   const stage = $('#stage'), world = $('#world'), cardsEl = $('#cards'), ink = $('#ink'), marks = $('#marks'), ghost = $('#ghost');
   let S = null;
-  let tool = 'select', sel = null, editing = null, g = null, space = false, last = {}, toastT = 0, autoFit = false, delArm = null;
+  let tool = 'select', sel = null, editing = null, g = null, space = false, last = {}, toastT = 0, autoFit = false, delArm = null, trashView = false;
   const ptrs = new Map(), hist = {}, handlers = {}, extraTools = [];
 
   // ─── Події для плагінів ────────────────────────────────────────────────
@@ -454,7 +454,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   $('#gbtn').onclick = toggleSnap;
   $('#cbtn').onclick = () => toggle('#chart', chart);
   $('#hbtn').onclick = () => toggle('#help');
-  $('#bbtn').onclick = () => toggle('#bmenu', boardsMenu);
+  $('#bbtn').onclick = () => toggle('#bmenu', () => { trashView = false; delArm = null; boardsMenu(); });
   $('#undo').onclick = undo;
   $('#redo').onclick = redo;
   $('#zi').onclick = () => zoomBy(1.2);
@@ -488,11 +488,28 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   }
 
   // ─── Дошки ─────────────────────────────────────────────────────────────
+  const RESTORE = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>';
+  const BACK = '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>';
+  /** Кошик: видалені дошки, які ще можна відновити. */
+  function trashMenu() {
+    const now = Date.now(), list = (S.trash || []).filter((e) => trashUntil(e) > now);
+    const lang = document.documentElement.lang || 'uk';
+    const when = (e) => new Date(trashUntil(e)).toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+    $('#bmenu').innerHTML = `<button class="bback" data-act="back">${BACK} ${t('trash.title')}</button>`
+      + `<p class="thint">${t('trash.hint', { n: TRASH_DAYS })}</p>`
+      + (list.length ? list.map((e) => `<div class="bi ti" data-id="${e.board.id}"><span class="bn"><b>${esc(e.board.name)}</b><small>${t('trash.until', { d: when(e) })}</small></span>`
+        + `<button class="tb" data-act="restore" title="${t('trash.restore')}" aria-label="${t('trash.restore')}">${RESTORE}</button>`
+        + (delArm === e.board.id ? `<button class="tb warn" data-act="purge">${t('trash.purge.q')}</button>` : `<button class="tb" data-act="purge" title="${t('trash.purge')}" aria-label="${t('trash.purge')}">${TRASH}</button>`)
+        + '</div>').join('') : `<p class="tempty">${t('trash.empty')}</p>`);
+  }
   function boardsMenu(renId) {
     const m = $('#bmenu');
+    if (trashView && !renId) return trashMenu();
+    trashView = false;
     m.innerHTML = S.boards.map((b) => `<div class="bi${b.id === S.current ? ' on' : ''}" data-id="${b.id}">${b.id === renId ? `<input value="${esc(b.name)}" maxlength="120" aria-label="${t('board.name')}">` : `<button class="bn" data-act="open">${esc(b.name)}</button><button class="tb" data-act="ren" title="${t('board.rename')}" aria-label="${t('board.rename')}">${PEN}</button>${S.boards.length > 1 ? (delArm === b.id ? `<button class="tb warn" data-act="del">${t('board.del.q')}</button>` : `<button class="tb" data-act="del" title="${t('del')}" aria-label="${t('board.del')}">${TRASH}</button>`) : ''}`}</div>`).join('') + (S.boards.length >= BOARD_LIMIT
       ? `<button class="bnew full" data-act="new" aria-disabled="true">${t('board.limit.btn', { n: BOARD_LIMIT })}<span class="bcount">${S.boards.length}/${BOARD_LIMIT}</span></button>`
-      : `<button class="bnew" data-act="new">${PLUS} ${t('board.new')}<span class="bcount">${S.boards.length}/${BOARD_LIMIT}</span></button>`);
+      : `<button class="bnew" data-act="new">${PLUS} ${t('board.new')}<span class="bcount">${S.boards.length}/${BOARD_LIMIT}</span></button>`)
+      + ((S.trash || []).length ? `<button class="btrash" data-act="trash">${TRASH} ${t('trash.title')}<span class="bcount">${S.trash.length}</span></button>` : '');
     const inp = m.querySelector('input');
     if (inp) {
       inp.focus(); inp.select();
@@ -517,19 +534,43 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     return nb;
   }
   function deleteBoard(id) {
+    const gone = S.boards.find((x) => x.id === id), now = Date.now();
+    if (gone) putTrash(S, gone, now); // 30 днів у кошику — можна відновити
     S.boards = S.boards.filter((x) => x.id !== id);
-    S.tomb[id] = Date.now();
+    S.tomb[id] = now;
     delete hist[id];
     if (S.current === id) openBoard(S.boards[0].id);
     dirty([id]);
-    toast(t('board.deleted'));
+    toast(t(gone && (S.trash || []).some((e) => e.board.id === id) ? 'trash.moved' : 'board.deleted'));
+  }
+  function restoreBoard(id) {
+    const e = (S.trash || []).find((x) => x.board.id === id);
+    if (!e) return;
+    if (!canCreateBoard()) { toast(t('board.limit.msg', { n: BOARD_LIMIT })); return false; }
+    dropTrash(S, id);
+    delete S.tomb[id];
+    S.boards.push({ ...e.board, t: Date.now(), view: null });
+    dirty([id]);
+    trashView = false;
+    openBoard(id);
+    toast(t('trash.restored'));
+    return true;
+  }
+  function purgeBoard(id) {
+    dropTrash(S, id);
+    S.tomb[id] = Date.now();
+    dirty([id]);
   }
   $('#bmenu').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const a = b.dataset.act, id = b.closest('.bi') && b.closest('.bi').dataset.id;
-    if (a !== 'del') delArm = null;
-    if (a === 'open') { openBoard(id); hidePops(); }
+    if (a !== 'del' && a !== 'purge') delArm = null;
+    if (a === 'trash') { trashView = true; boardsMenu(); }
+    else if (a === 'back') { trashView = false; boardsMenu(); }
+    else if (a === 'restore') { if (restoreBoard(id)) hidePops(); else boardsMenu(); }
+    else if (a === 'purge') { if (delArm !== id) { delArm = id; boardsMenu(); return; } delArm = null; purgeBoard(id); boardsMenu(); }
+    else if (a === 'open') { openBoard(id); hidePops(); }
     else if (a === 'ren') boardsMenu(id);
     else if (a === 'del') { if (delArm !== id) { delArm = id; boardsMenu(); return; } delArm = null; deleteBoard(id); boardsMenu(); }
     else if (a === 'new') { if (!canCreateBoard()) { toast(t('board.limit.msg', { n: BOARD_LIMIT })); return; } hidePops(); if (emit('newBoard')) return; const nb = createBoard(); $('#bmenu').hidden = false; boardsMenu(nb.id); }

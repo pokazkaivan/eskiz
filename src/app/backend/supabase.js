@@ -6,7 +6,7 @@ import { humanError } from './errors.js';
 import { currentLang } from '../i18n.js';
 export { humanError };
 
-const rowToBoard = (r) => ({ id: r.id, name: r.name, position: r.position, data: r.data || {}, deleted: !!r.deleted, ts: Number(r.client_updated_at) || 0 });
+const rowToBoard = (r) => ({ id: r.id, name: r.name, position: r.position, data: r.data || {}, deleted: !!r.deleted, ts: Number(r.client_updated_at) || 0, deletedAt: r.deleted_at ? Date.parse(r.deleted_at) : null });
 const userOf = (s) => (s && s.user ? { id: s.user.id, email: s.user.email, lang: (s.user.user_metadata || {}).lang || null } : null);
 
 export function createSupabaseBackend(url, key) {
@@ -41,11 +41,11 @@ export function createSupabaseBackend(url, key) {
     async deleteAccount() { check(await sb.rpc('delete_account')); await sb.auth.signOut({ scope: 'local' }); },
 
     async listBoards() {
-      const rows = check(await sb.from('boards').select('id,name,position,data,deleted,client_updated_at').order('position'));
+      const rows = check(await sb.from('boards').select('id,name,position,data,deleted,client_updated_at,deleted_at').order('position'));
       return rows.map(rowToBoard);
     },
     async getBoard(id) {
-      const rows = check(await sb.from('boards').select('id,name,position,data,deleted,client_updated_at').eq('id', id).limit(1));
+      const rows = check(await sb.from('boards').select('id,name,position,data,deleted,client_updated_at,deleted_at').eq('id', id).limit(1));
       return rows[0] ? rowToBoard(rows[0]) : null;
     },
     async saveBoard(b) {
