@@ -1,4 +1,5 @@
 // Екран входу: вхід, реєстрація, вхід за посиланням, відновлення пароля.
+import { siteOrigin } from '../shared/hosts.js';
 import { esc } from './model.js';
 
 const EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -22,7 +23,7 @@ export function createAuthUI({ backend, onGuest }) {
         <form id="aform" novalidate>${notice ? `<p class="ok">${notice}</p>` : ''}${emailField()}${pw('apass', up ? 'Придумайте пароль' : 'Пароль', up ? 'new-password' : 'current-password')}${up ? '<p class="legal" style="margin:-4px 0 12px">Щонайменше 8 символів.</p>' : ''}<p class="err" id="aerr" role="alert"></p>
         <button class="btn pri" type="submit">${up ? 'Зареєструватися' : 'Увійти'}</button></form>
         <div class="alinks"><button type="button" class="link" data-go="magic">Увійти за посиланням на пошту</button>${up ? '' : '<button type="button" class="link" data-go="forgot">Забули пароль?</button>'}</div>
-        ${up ? '<p class="legal">Реєструючись, ви погоджуєтесь з <a href="/terms/">Умовами користування</a> і <a href="/privacy/">Політикою конфіденційності</a>.</p>' : ''}${guestLink()}`;
+        ${up ? '<p class="legal">Реєструючись, ви погоджуєтесь з <a href="' + siteOrigin() + '/terms/">Умовами користування</a> і <a href="' + siteOrigin() + '/privacy/">Політикою конфіденційності</a>.</p>' : ''}${guestLink()}`;
     } else if (mode === 'magic' || mode === 'forgot') {
       const mg = mode === 'magic';
       h = `<h1>${mg ? 'Вхід без пароля' : 'Відновлення пароля'}</h1><p class="sub">${mg ? 'Надішлемо на пошту посилання — відкрийте його, і ви в акаунті. Якщо акаунта ще немає, ми його створимо.' : 'Надішлемо посилання, за яким можна задати новий пароль.'}</p>

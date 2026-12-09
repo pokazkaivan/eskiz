@@ -10,6 +10,10 @@ import { createEditor } from './editor.js';
 import { createSync } from './sync.js';
 import { createAuthUI } from './auth.js';
 import plugins from './plugins/index.js';
+import { siteOrigin } from '../shared/hosts.js';
+
+// На app.<домен> логотип на екрані входу веде на лендінг основного домену.
+if (siteOrigin()) document.querySelectorAll('a.abrand').forEach((a) => { a.href = siteOrigin() + '/'; });
 
 const $ = (s) => document.querySelector(s);
 
@@ -176,7 +180,7 @@ const STATUS = {
       it('export', 'dl', 'Завантажити резервну копію') + it('import', 'up', 'Відновити з файлу') + it('print', 'pr', 'Друк або PDF') +
       '<div class="msep"></div>' +
       (u ? it('pass', 'key', 'Змінити пароль') + it('logout', 'out', 'Вийти') + it('delete', 'del', 'Видалити акаунт', 'bad') + '<div class="msep"></div>' : '') +
-      `<a class="mi" href="/">${IC.home}Про Ескіз</a>`;
+      `<a class="mi" href="${siteOrigin()}/">${IC.home}Про Ескіз</a>`;
   }
   $('#abtn').onclick = () => { const m = $('#amenu'), open = m.hidden; editor.hidePops(); if (open) { renderAccount(); m.hidden = false; } };
   $('#amenu').addEventListener('click', async (e) => {
