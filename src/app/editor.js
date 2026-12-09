@@ -1,7 +1,7 @@
 // Редактор полотна: картки, маркер, гумка, дошки, історія, графік. Має API для плагінів (бета-фіч).
 import {
   GRID, COLORS, PENS, cname, uid, clamp, r1, dayKey, esc, md, toggleTodoLine, autoDone, setDone,
-  pathD, lineDir, dseg, fitView, emptyBoard, boardData,
+  pathD, lineDir, dseg, fitView, emptyBoard, boardData, BOARD_LIMIT,
 } from './model.js';
 import { t } from './i18n.js';
 
@@ -490,7 +490,9 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   // ─── Дошки ─────────────────────────────────────────────────────────────
   function boardsMenu(renId) {
     const m = $('#bmenu');
-    m.innerHTML = S.boards.map((b) => `<div class="bi${b.id === S.current ? ' on' : ''}" data-id="${b.id}">${b.id === renId ? `<input value="${esc(b.name)}" maxlength="120" aria-label="${t('board.name')}">` : `<button class="bn" data-act="open">${esc(b.name)}</button><button class="tb" data-act="ren" title="${t('board.rename')}" aria-label="${t('board.rename')}">${PEN}</button>${S.boards.length > 1 ? (delArm === b.id ? `<button class="tb warn" data-act="del">${t('board.del.q')}</button>` : `<button class="tb" data-act="del" title="${t('del')}" aria-label="${t('board.del')}">${TRASH}</button>`) : ''}`}</div>`).join('') + `<button class="bnew" data-act="new">${PLUS} ${t('board.new')}</button>`;
+    m.innerHTML = S.boards.map((b) => `<div class="bi${b.id === S.current ? ' on' : ''}" data-id="${b.id}">${b.id === renId ? `<input value="${esc(b.name)}" maxlength="120" aria-label="${t('board.name')}">` : `<button class="bn" data-act="open">${esc(b.name)}</button><button class="tb" data-act="ren" title="${t('board.rename')}" aria-label="${t('board.rename')}">${PEN}</button>${S.boards.length > 1 ? (delArm === b.id ? `<button class="tb warn" data-act="del">${t('board.del.q')}</button>` : `<button class="tb" data-act="del" title="${t('del')}" aria-label="${t('board.del')}">${TRASH}</button>`) : ''}`}</div>`).join('') + (S.boards.length >= BOARD_LIMIT
+      ? `<button class="bnew full" data-act="new" aria-disabled="true">${t('board.limit.btn', { n: BOARD_LIMIT })}<span class="bcount">${S.boards.length}/${BOARD_LIMIT}</span></button>`
+      : `<button class="bnew" data-act="new">${PLUS} ${t('board.new')}<span class="bcount">${S.boards.length}/${BOARD_LIMIT}</span></button>`);
     const inp = m.querySelector('input');
     if (inp) {
       inp.focus(); inp.select();
@@ -506,7 +508,9 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     }
   }
   function openBoard(id) { commitEdit(); sel = null; S.current = id; render(); persist(); }
+  const canCreateBoard = () => S.boards.length < BOARD_LIMIT;
   function createBoard({ name = t('board.n', { n: S.boards.length + 1 }), cards = [], strokes = [], x = {} } = {}) {
+    if (!canCreateBoard()) { toast(t('board.limit.msg', { n: BOARD_LIMIT })); return null; }
     const nb = { ...emptyBoard(name), cards, strokes, x };
     S.boards.push(nb);
     dirty([nb.id]); openBoard(nb.id);
@@ -528,7 +532,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     if (a === 'open') { openBoard(id); hidePops(); }
     else if (a === 'ren') boardsMenu(id);
     else if (a === 'del') { if (delArm !== id) { delArm = id; boardsMenu(); return; } delArm = null; deleteBoard(id); boardsMenu(); }
-    else if (a === 'new') { hidePops(); if (emit('newBoard')) return; const nb = createBoard(); $('#bmenu').hidden = false; boardsMenu(nb.id); }
+    else if (a === 'new') { if (!canCreateBoard()) { toast(t('board.limit.msg', { n: BOARD_LIMIT })); return; } hidePops(); if (emit('newBoard')) return; const nb = createBoard(); $('#bmenu').hidden = false; boardsMenu(nb.id); }
   });
 
   // ─── Діалоги ───────────────────────────────────────────────────────────
@@ -586,7 +590,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   // ─── Публічне API ──────────────────────────────────────────────────────
   const api = {
     get state() { return S; },
-    board: B, findCard, cardEl, render, toast, dialog, hidePops, dirty, checkpoint, select, openBoard, createBoard,
+    board: B, findCard, cardEl, render, toast, dialog, hidePops, dirty, checkpoint, select, openBoard, createBoard, canCreateBoard,
     centerOn, setTool, toWorld, fit, on, esc, uid, exportJSON, print,
     /** Відкрити меню дошок з полем перейменування. */
     renameBoard(id) { hidePops(); $('#bmenu').hidden = false; boardsMenu(id); },

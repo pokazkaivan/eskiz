@@ -108,6 +108,9 @@ export function normState(d) {
   };
 }
 
+/** Скільки активних дощок можна мати (безкоштовний тариф). Те саме правило — у базі (board_limit). */
+export const BOARD_LIMIT = 5;
+
 export const emptyBoard = (name = tr('board.new')) => ({ id: uid(), name, t: 0, view: null, cards: [], strokes: [], x: {} });
 export const isEmptyBoard = (b) => !b.cards.length && !b.strokes.length;
 
@@ -197,19 +200,21 @@ const sameContent = (a, b) => JSON.stringify([a.cards, a.strokes, a.x]) === JSON
  * Перенесення локальних (гостьових) дошок в акаунт. Нічого не губиться:
  * однакові дошки не дублюються, різні з однаковим id отримують новий id.
  */
-export function mergeGuestBoards(accountBoards, guestBoards, now = Date.now()) {
+export function mergeGuestBoards(accountBoards, guestBoards, now = Date.now(), limit = Infinity) {
   const out = accountBoards.slice();
   const added = [], idMap = {};
+  let skipped = 0;
   for (const g of guestBoards) {
     if (isEmptyBoard(g)) continue;
     const same = out.find((b) => b.id === g.id);
     if (same && sameContent(same, g)) { idMap[g.id] = same.id; continue; }
+    if (out.length >= limit) { skipped++; continue; }
     const nb = { ...g, id: same || out.some((b) => b.id === g.id) ? uid() : g.id, t: now };
     out.push(nb);
     added.push(nb.id);
     idMap[g.id] = nb.id;
   }
-  return { boards: out, added, idMap };
+  return { boards: out, added, idMap, skipped };
 }
 
 /** Напрям рівної лінії (Shift): найближчий з 8 — горизонталь, вертикаль або діагональ. Одиничний вектор. */

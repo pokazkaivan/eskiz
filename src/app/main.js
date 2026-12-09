@@ -4,7 +4,7 @@ import '@fontsource/onest/600.css';
 import '@fontsource/onest/700.css';
 import '../shared/base.css';
 import './app.css';
-import { seedState, normState, mergeGuestBoards, isEmptyBoard, esc } from './model.js';
+import { seedState, normState, mergeGuestBoards, isEmptyBoard, esc, BOARD_LIMIT } from './model.js';
 import { loadLocal, saveLocal, removeLocal, keyFor, getFlag, setFlag, flushLocal } from './store.js';
 import { createEditor } from './editor.js';
 import { createSync } from './sync.js';
@@ -13,6 +13,7 @@ import { createAuthUI } from './auth.js';
 import plugins from './plugins/index.js';
 import { t, plural, translateDom, currentLang } from './i18n.js';
 import { LANGS, setLang, getTheme, setTheme, applyTheme, THEMES, THEME_ICONS } from '../shared/prefs.js';
+const limitWarned = new Set(); // дошки, про ліміт яких уже сказали в цій сесії
 
 const $ = (s) => document.querySelector(s);
 
@@ -99,6 +100,7 @@ applyTheme();
       onApplied: (ids) => editor.remoteApplied(ids),
       onStatus: setStatus,
       persist,
+      onLimit: (b) => { if (!limitWarned.has(b.id)) { limitWarned.add(b.id); editor.toast(t('board.limit.cloud', { name: b.name })); } },
     });
     await Promise.race([sync.start(u), new Promise((r) => setTimeout(r, 8000))]);
     booting(false);
@@ -120,7 +122,7 @@ applyTheme();
     if (r !== 'yes') { setFlag('guest-declined:' + u.id, '1'); return; }
     const S = session.S;
     if (S.pristine) { S.boards = []; S.pristine = false; }
-    const { boards, added, idMap } = mergeGuestBoards(S.boards, list);
+    const { boards, added, idMap, skipped } = mergeGuestBoards(S.boards, list, Date.now(), BOARD_LIMIT);
     S.boards = boards;
     for (const k in guest.log) S.log[k] = Math.max(S.log[k] || 0, guest.log[k]);
     if (idMap[guest.current]) S.current = idMap[guest.current];
@@ -129,7 +131,7 @@ applyTheme();
     removeLocal('guest');
     sync.markDirty(added);
     editor.load(S);
-    editor.toast(t(added.length ? 'import.done' : 'import.same'));
+    editor.toast(skipped ? t('board.limit.skipped', { n: skipped }) : t(added.length ? 'import.done' : 'import.same'));
   }
 
   // ─── Банер для гостя ───────────────────────────────────────────────────
@@ -237,10 +239,13 @@ applyTheme();
     });
     if (!r) return;
     const S = session.S, now = Date.now();
+    let cut = 0;
     if (r === 'replace') {
-      S.boards.forEach((b) => { if (!data.boards.some((d) => d.id === b.id)) S.tomb[b.id] = now; });
+      const keep = data.boards.slice(0, BOARD_LIMIT);
+      cut = data.boards.length - keep.length;
+      S.boards.forEach((b) => { if (!keep.some((d) => d.id === b.id)) S.tomb[b.id] = now; });
       const old = S.boards.map((b) => b.id);
-      S.boards = data.boards.map((b) => ({ ...b, t: now }));
+      S.boards = keep.map((b) => ({ ...b, t: now }));
       S.current = S.boards[0].id;
       S.log = data.log;
       S.pristine = false;
@@ -248,14 +253,15 @@ applyTheme();
       editor.dirty([...old, ...S.boards.map((b) => b.id)]);
     } else {
       if (S.pristine) { S.boards = []; S.pristine = false; }
-      const { boards, added, idMap } = mergeGuestBoards(S.boards, data.boards, now);
+      const { boards, added, idMap, skipped } = mergeGuestBoards(S.boards, data.boards, now, BOARD_LIMIT);
+      cut = skipped;
       S.boards = boards;
       if (idMap[data.current]) S.current = idMap[data.current];
       else if (added.length) S.current = added[0];
       editor.load(S);
       editor.dirty(added);
     }
-    editor.toast(t('restore.done'));
+    editor.toast(cut ? t('board.limit.skipped', { n: cut }) : t('restore.done'));
   });
 
   async function changePassword(title = t('pass.title'), intro = '') {
