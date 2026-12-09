@@ -8,6 +8,7 @@ import { seedState, normState, mergeGuestBoards, isEmptyBoard, esc } from './mod
 import { loadLocal, saveLocal, removeLocal, keyFor, getFlag, setFlag, flushLocal } from './store.js';
 import { createEditor } from './editor.js';
 import { createSync } from './sync.js';
+import { siteOrigin } from '../shared/hosts.js';
 import { createAuthUI } from './auth.js';
 import plugins from './plugins/index.js';
 import { t, plural, translateDom, currentLang } from './i18n.js';
@@ -25,6 +26,8 @@ async function makeBackend() {
 
 const statusText = (s) => (s === 'idle' ? '…' : t('st.' + s));
 translateDom();
+// На app.<домен> логотип веде на лендінг основного домену.
+if (siteOrigin()) document.querySelectorAll('a.abrand').forEach((a) => { a.href = siteOrigin() + (currentLang() === 'uk' ? '/uk/' : '/'); });
 applyTheme();
 
 (async () => {

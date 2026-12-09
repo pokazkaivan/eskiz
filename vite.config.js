@@ -14,6 +14,8 @@ export default defineConfig(({ mode }) => {
       : process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL
       : 'http://localhost:5173')).replace(/\/$/, '');
   process.env.VITE_SITE_URL = site;
+  // Застосунок на власних доменах — на піддомені app. (app.eskiz.me, app.beta.eskiz.me), деінде — під /app/.
+  process.env.VITE_APP_URL = /^https:\/\/(beta\.)?eskiz\.me$/.test(site) ? site.replace('://', '://app.') : site + '/app';
   // Індексація пошуковиками вимкнена, доки не задано VITE_INDEXING=on (до релізу сайт закритий).
   // Бета закрита завжди.
   const beta = env.VITE_CHANNEL === 'beta';

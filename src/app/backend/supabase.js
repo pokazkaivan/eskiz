@@ -1,5 +1,6 @@
 // Адаптер Supabase: авторизація за email, таблиці boards / user_settings, realtime.
 import { createClient } from '@supabase/supabase-js';
+import { appBase } from '../../shared/hosts.js';
 
 import { humanError } from './errors.js';
 import { currentLang } from '../i18n.js';
@@ -10,7 +11,7 @@ const userOf = (s) => (s && s.user ? { id: s.user.id, email: s.user.email, lang:
 
 export function createSupabaseBackend(url, key) {
   const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-  const redirect = () => location.origin + '/app/';
+  const redirect = () => location.origin + appBase();
   const check = ({ error, data }) => { if (error) throw error; return data; };
   async function removeAllMedia(uid) {
     for (let i = 0; i < 50; i++) {

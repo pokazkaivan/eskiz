@@ -1,5 +1,6 @@
 // Перемикачі теми й мови в шапці лендінга та документів.
 import { getTheme, setTheme, applyTheme, setLang } from '../shared/prefs.js';
+import { appLink } from '../shared/hosts.js';
 
 export function initControls() {
   applyTheme();
@@ -17,4 +18,6 @@ export function initControls() {
   // Системна тема змінилась (наприклад, увечері) — оновити колір вкладки.
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme());
   mark();
+  // Застосунок — на app.<домен>: ведемо туди напряму, без зайвої переадресації.
+  document.querySelectorAll('a[href^="/app/"]').forEach((a) => { a.href = appLink(a.getAttribute('href').slice(5)); });
 }

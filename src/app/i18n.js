@@ -1,5 +1,6 @@
 // Тексти застосунку двома мовами. Ключі однакові для обох мов; {name} — підстановки.
 import { savedLang, browserLang } from '../shared/prefs.js';
+import { siteOrigin } from '../shared/hosts.js';
 
 const uk = {
   'app.title': 'Ескіз — ваші дошки',
@@ -371,4 +372,4 @@ export function translateDom(root = document) {
 }
 
 /** Адреси юридичних сторінок мовою інтерфейсу. */
-export const docUrl = (p) => (currentLang() === 'uk' ? '/uk/' + p + '/' : '/' + p + '/');
+export const docUrl = (p) => siteOrigin() + (currentLang() === 'uk' ? '/uk/' + p + '/' : '/' + p + '/');
