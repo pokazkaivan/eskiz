@@ -1,0 +1,11 @@
+.mig{max-width:520px;margin:48px auto;padding:0 20px;font-family:Onest,system-ui,sans-serif;color:var(--ink)}
+.mig h1{font-size:26px;margin:0 0 12px}
+.mig p{color:var(--mut);line-height:1.5}
+.mig form{display:grid;gap:12px;margin:24px 0}
+.mig label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.mig input{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.mig button{font:inherit;font-weight:600;padding:11px 16px;border-radius:999px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+.mig button:disabled{opacity:.5}
+.mig ol{padding-left:20px;line-height:1.8}
+.mig .ok{color:var(--ink)}.mig .err{color:#d43c3c;font-weight:600}.mig .done{font-weight:700}
+.mig #done a{font-weight:700;color:var(--acc)}
