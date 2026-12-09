@@ -39,5 +39,8 @@ describe('застосунок на піддомені app.', () => {
     const doc = v.routes.find((r) => r.has[0].value.eq === 'app.eskiz.me' && r.src.includes('privacy'));
     expect('/uk/terms/'.replace(re(doc), doc.headers.Location)).toBe('https://eskiz.me/uk/terms/');
     expect(v.routes.filter((r) => r.dest).map((r) => r.has[0].value.eq).sort()).toEqual(['app.beta.eskiz.me', 'app.eskiz.me']);
+    // Корінь app. обробляється до загальних заголовків — тож заголовки безпеки мають бути й тут, ті самі.
+    const sec = Object.fromEntries(v.headers[0].headers.map((h) => [h.key, h.value]));
+    for (const r of v.routes.filter((x) => x.dest)) expect(r.headers).toEqual({ ...sec, 'X-Robots-Tag': 'noindex, nofollow' });
   });
 });
