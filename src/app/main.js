@@ -4,7 +4,7 @@ import '@fontsource/onest/600.css';
 import '@fontsource/onest/700.css';
 import '../shared/base.css';
 import './app.css';
-import { seedState, normState, mergeGuestBoards, isEmptyBoard, esc, BOARD_LIMIT } from './model.js';
+import { seedState, normState, mergeGuestBoards, isEmptyBoard, esc, BOARD_LIMIT, putTrash } from './model.js';
 import { loadLocal, saveLocal, removeLocal, keyFor, getFlag, setFlag, flushLocal } from './store.js';
 import { createEditor } from './editor.js';
 import { createSync } from './sync.js';
@@ -247,7 +247,8 @@ applyTheme();
     if (r === 'replace') {
       const keep = data.boards.slice(0, BOARD_LIMIT);
       cut = data.boards.length - keep.length;
-      S.boards.forEach((b) => { if (!keep.some((d) => d.id === b.id)) S.tomb[b.id] = now; });
+      // Замінені дошки — у кошик: їх можна відновити протягом 30 днів.
+      S.boards.forEach((b) => { if (!keep.some((d) => d.id === b.id)) { putTrash(S, b, now); S.tomb[b.id] = now; } });
       const old = S.boards.map((b) => b.id);
       S.boards = keep.map((b) => ({ ...b, t: now }));
       S.current = S.boards[0].id;

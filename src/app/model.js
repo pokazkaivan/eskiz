@@ -105,8 +105,30 @@ export function normState(d) {
     spending: d.spending === true,
     pending: Array.isArray(d.pending) ? d.pending.filter((x) => typeof x === 'string') : [],
     tomb: isObj(d.tomb) ? Object.fromEntries(Object.entries(d.tomb).filter(([k, v]) => ID_RE.test(k) && Number.isFinite(+v))) : {},
+    trash: normTrash(d.trash),
   };
 }
+
+/** Скільки днів видалена дошка лежить у кошику (безкоштовний тариф). Те саме правило — у базі (trash_days). */
+export const TRASH_DAYS = 30;
+const DAY = 864e5;
+/** Коли дошка остаточно зникне з кошика (мс). */
+export const trashUntil = (e) => e.at + TRASH_DAYS * DAY;
+/** Кошик: [{ board, at }] — видалені дошки з вмістом; прострочені й порожні відкидаються. */
+export function normTrash(list, now = Date.now()) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : [])
+    .filter((e) => isObj(e) && isObj(e.board) && Number.isFinite(+e.at))
+    .map((e) => ({ board: normBoard(e.board), at: +e.at }))
+    .filter((e) => trashUntil(e) > now && !isEmptyBoard(e.board) && !seen.has(e.board.id) && seen.add(e.board.id))
+    .sort((a, b) => b.at - a.at);
+}
+/** Покласти дошку в кошик (або оновити запис, якщо вже там). Порожні дошки в кошик не потрапляють. */
+export function putTrash(st, board, at = Date.now()) {
+  st.trash = (st.trash || []).filter((e) => e.board.id !== board.id);
+  if (!isEmptyBoard(board)) st.trash.unshift({ board: { ...board, view: null }, at });
+}
+export const dropTrash = (st, id) => { st.trash = (st.trash || []).filter((e) => e.board.id !== id); };
 
 /** Скільки активних дощок можна мати (безкоштовний тариф). Те саме правило — у базі (board_limit). */
 export const BOARD_LIMIT = 5;

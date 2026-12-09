@@ -83,6 +83,16 @@ body[data-tool=eraser] #stage{cursor:none}
 .bnew .bcount{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;color:var(--mut);opacity:.8}
 .bnew.full{cursor:default;color:var(--mut)}
 .bnew.full:hover{color:var(--mut)}
+.btrash,.bback{display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 10px;border:0;background:none;border-radius:10px;cursor:pointer;color:var(--mut);font-size:14px}
+.btrash:hover,.bback:hover{color:var(--ink);background:var(--hov)}
+.btrash svg,.bback svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btrash .bcount{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
+.bback{font-weight:600;color:var(--ink)}
+.thint,.tempty{margin:2px 10px 8px;font-size:12.5px;line-height:1.4;color:var(--mut)}
+.tempty{padding:14px 0;text-align:center}
+.bi.ti .bn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:0;height:auto;min-height:40px;padding:5px 10px;cursor:default}
+.bi.ti .bn b{font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bi.ti .bn small{font-size:11.5px;color:var(--mut)}
 #addm{width:200px}
 .mi{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 10px;border:0;background:none;border-radius:10px;cursor:pointer;text-align:left;text-decoration:none;color:var(--ink)}
 .mi:hover{background:var(--hov)}.mi b{width:20px;text-align:center}.mi.bad{color:var(--bad)}

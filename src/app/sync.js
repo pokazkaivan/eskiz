@@ -2,7 +2,7 @@
 // Принципи: локальна копія завжди робоча (офлайн), зміни ставляться в чергу (state.pending),
 // сервер приймає лише новіші версії (save_board повертає false, якщо його версія новіша),
 // чужі зміни для дошки, яку ви саме редагуєте, відкладаються до кінця жесту/редагування.
-import { normBoard, normLog, normPrefs, boardData } from './model.js';
+import { normBoard, normLog, normPrefs, boardData, isEmptyBoard, putTrash, dropTrash, trashUntil } from './model.js';
 import { t as tr } from './i18n.js';
 
 export function createSync({ backend, getState, isBusy, onApplied, onStatus, persist, onLimit = () => {} }) {
@@ -58,7 +58,11 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
             throw e;
           }
         }
-        if (!b && st.tomb[id]) ok = await backend.saveBoard({ id, name: 'deleted', position: 0, data: {}, ts: st.tomb[id], deleted: true });
+        if (!b && st.tomb[id]) {
+          // Вміст видаленої дошки лишається на сервері, поки вона в кошику; «назавжди» — порожні дані.
+          const tr = (st.trash || []).find((e) => e.board.id === id);
+          ok = await backend.saveBoard({ id, name: tr ? tr.board.name : 'deleted', position: 0, data: tr ? boardData(tr.board) : {}, ts: st.tomb[id], deleted: true });
+        }
         else if (!b) { dropPending(id); continue; }
         if (!ok) {
           // На сервері новіша версія — беремо її.
@@ -99,7 +103,14 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
     const i = st.boards.findIndex((b) => b.id === r.id);
     const l = st.boards[i];
     if (r.deleted) {
+      // Кошик: видалена дошка з вмістом — у кошик (на всіх пристроях), без вмісту — остаточно.
+      if (force || (!(st.tomb[r.id] > r.ts) && !(l && (l.t || 0) > r.ts))) {
+        const nb = normBoard({ id: r.id, name: r.name, ts: r.ts, data: r.data });
+        if (r.deletedAt && !isEmptyBoard(nb) && Date.now() < trashUntil({ at: r.deletedAt })) putTrash(st, nb, r.deletedAt);
+        else dropTrash(st, r.id);
+      }
       if (l && (force || (l.t || 0) <= r.ts)) {
+        st.tomb[r.id] = Math.max(st.tomb[r.id] || 0, r.ts);
         st.boards.splice(i, 1);
         if (!st.boards.length) st.boards.push(normBoard({ name: tr('board.n', { n: 1 }) }));
         if (st.current === r.id) st.current = st.boards[0].id;
@@ -113,6 +124,7 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
     const nb = normBoard({ id: r.id, name: r.name, ts: r.ts, data: r.data });
     if (l) { nb.view = l.view; st.boards[i] = nb; } else st.boards.push(nb);
     delete st.tomb[r.id];
+    dropTrash(st, r.id); // відновили на іншому пристрої
     onApplied([r.id], { added: !l });
     return true;
   }
