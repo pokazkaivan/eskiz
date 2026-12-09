@@ -258,3 +258,67 @@ test('поворот картинки: ручка, прилипання, Shift, 
   expect(await rot()).toBe(0);
   expect(errors).toEqual([]);
 });
+
+/** Зображення як файл: «скриншот» (пласкі кольори й текст) або «фото» (шум і градієнти). */
+async function img(page, kind, w = 900, h = 600) {
+  const b64 = await page.evaluate(({ kind, w, h }) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    if (kind === 'shot') {
+      x.fillStyle = '#f4f4f2'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#1b6ef3'; x.fillRect(0, 0, w, 60);
+      x.fillStyle = '#222'; x.font = '18px sans-serif';
+      for (let i = 0; i < 20; i++) x.fillText('Рядок тексту на скриншоті номер ' + i, 30, 100 + i * 24);
+    } else {
+      const d = x.createImageData(w, h);
+      let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < d.data.length; i += 4) {
+        const p = i / 4, X = p % w, Y = (p / w) | 0;
+        d.data[i] = (X / w) * 200 + rnd() * 55; d.data[i + 1] = (Y / h) * 180 + rnd() * 75; d.data[i + 2] = 120 + rnd() * 100; d.data[i + 3] = 255;
+      }
+      x.putImageData(d, 0, 0);
+    }
+    return c.toDataURL('image/png').split(',')[1];
+  }, { kind, w, h });
+  return { name: kind + '.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') };
+}
+/** Файли наліпок на пристрої: ім'я, розмір, формат (VP8L — WebP без втрат, VP8 — з втратами). */
+const stored = (page) => page.evaluate(() => new Promise((res) => {
+  const r = indexedDB.open('eskiz-media', 1);
+  r.onsuccess = () => {
+    const out = [], st = r.result.transaction('blobs').objectStore('blobs'), cur = st.openCursor();
+    cur.onsuccess = async () => {
+      const c = cur.result;
+      if (c) { out.push({ k: c.key, blob: c.value.blob }); c.continue(); return; }
+      res(await Promise.all(out.map(async ({ k, blob }) => ({ k, size: blob.size, type: blob.type, fmt: blob.type === 'image/png' ? 'png' : ((h) => h.includes('VP8L') ? 'VP8L' : h.includes('VP8 ') ? 'VP8 ' : '?')(new TextDecoder('latin1').decode(await blob.slice(0, 4096).arrayBuffer())) }))));
+    };
+  };
+}));
+
+test('стиснення: скриншот без втрат, фото з втратами, те саме зображення двічі — один файл', async ({ page }) => {
+  await page.goto('/app/#guest');
+  await expect(page.locator('body')).not.toHaveClass(/booting/);
+  const m = page.locator('#media .media');
+
+  const shot = await img(page, 'shot');
+  await addImage(page, shot);
+  await expect(m).toHaveCount(1);
+  let files = await stored(page);
+  expect(files).toHaveLength(1);
+  expect(['VP8L', 'png']).toContain(files[0].fmt); // без втрат
+  expect(files[0].k).toMatch(/^h[0-9a-f]{32}\.(webp|png)$/);
+  expect(files[0].size).toBeLessThan(shot.buffer.length);
+
+  await addImage(page, await img(page, 'photo'));
+  await expect(m).toHaveCount(2);
+  files = await stored(page);
+  expect(files).toHaveLength(2);
+  expect(files.find((f) => f.k !== files[0].k && f.fmt === 'VP8 ')).toBeTruthy(); // фото — з втратами
+
+  // Той самий скриншот ще раз: нова наліпка, але файл той самий.
+  await addImage(page, shot);
+  await expect(m).toHaveCount(3);
+  expect(await stored(page)).toHaveLength(2);
+  const srcs = await m.locator('img').evaluateAll((els) => els.map((e) => e.getAttribute('src')));
+  expect(new Set(srcs).size).toBe(2);
+});

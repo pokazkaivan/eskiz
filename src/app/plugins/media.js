@@ -55,6 +55,10 @@ async function decode(file) {
 }
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const toBlob = (cv, type, q) => new Promise((r) => cv.toBlob(r, type, q));
+async function sizeOf(blob) {
+  const bm = await createImageBitmap(blob);
+  const r = { w: bm.width, h: bm.height }; bm.close(); return r;
+}
 function hasAlpha(src) {
   const c = canvas(48, 48), x = c.getContext('2d', { willReadFrequently: true });
   x.drawImage(src, 0, 0, 48, 48);
@@ -90,10 +94,39 @@ export async function makeSticker(file) {
     ctx.drawImage(src, b, b, w, h);
   }
   if (src.close) src.close();
-  let blob = await toBlob(cv, 'image/webp', 0.86);
-  if (!blob || blob.type !== 'image/webp') blob = await toBlob(cv, 'image/png');
+  const blob = await pickSmallest(cv);
   if (!blob) throw new Error('encode failed');
   return { blob, w: W, h: H };
+}
+
+/** Формат WebP за заголовком: 'VP8L' — без втрат, 'VP8 ' — з втратами (з прозорістю chunk іде після VP8X/ALPH). */
+export async function webpKind(b) {
+  if (!b || b.type !== 'image/webp') return null;
+  const h = new TextDecoder('latin1').decode(await b.slice(0, 4096).arrayBuffer());
+  return h.includes('VP8L') ? 'VP8L' : h.includes('VP8 ') ? 'VP8 ' : null;
+}
+/** WebP без втрат — у браузерах, що так кодують якість 1.0 (Chrome, Edge). */
+const isLosslessWebp = async (b) => (await webpKind(b)) === 'VP8L';
+
+/**
+ * Фото стискаємо з втратами (WebP 86%), а скриншоти, схеми й графіку — без втрат:
+ * для пласких кольорів і тексту це зазвичай менше й чіткіше. Беремо менший файл,
+ * тож результат ніколи не важчий, ніж був би з самими втратами.
+ */
+export async function pickSmallest(cv) {
+  const lossy = await toBlob(cv, 'image/webp', 0.86);
+  if (!lossy || lossy.type !== 'image/webp') return toBlob(cv, 'image/png');
+  let lossless = await toBlob(cv, 'image/webp', 1);
+  if (!(await isLosslessWebp(lossless))) lossless = await toBlob(cv, 'image/png');
+  return lossless && lossless.size <= lossy.size ? lossless : lossy;
+}
+
+/** Ім'я файлу за вмістом оригіналу: те саме зображення вдруге не займає місця. */
+async function contentName(file) {
+  try {
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+    return 'h' + [...h.slice(0, 16)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  } catch { return null; }
 }
 
 export default {
@@ -360,10 +393,19 @@ export default {
       for (const f of list) {
         if (f.size > MAX_IN) { api.toast(L.big); continue; }
         try {
-          const s = await makeSticker(f);
-          const id = api.uid(), file = id + (s.blob.type === 'image/webp' ? '.webp' : '.png');
-          await idbPut(file, { blob: s.blob, up: false });
-          urls.set(file, URL.createObjectURL(s.blob));
+          const id = api.uid(), key = await contentName(f);
+          // Це зображення вже є на пристрої — беремо готовий файл, не стискаємо й не вантажимо вдруге.
+          let s = null, file = null;
+          if (key) for (const ext of ['.webp', '.png']) {
+            const rec = await idbGet(key + ext);
+            if (rec && rec.blob) { file = key + ext; s = { blob: rec.blob, ...(await sizeOf(rec.blob)) }; break; }
+          }
+          if (!s) {
+            s = await makeSticker(f);
+            file = (key || id) + (s.blob.type === 'image/webp' ? '.webp' : '.png');
+            await idbPut(file, { blob: s.blob, up: false });
+          }
+          if (typeof urls.get(file) !== 'string') urls.set(file, URL.createObjectURL(s.blob));
           const k = VIEW / Math.max(s.w, s.h), w = Math.round(s.w * k), h = Math.round(s.h * k), i = added.length;
           added.push({ id, f: file, u: api.user ? api.user.id : null, x: Math.round(cx - w / 2 + i * 32), y: Math.round(cy - h / 2 + i * 32), w, h, z: 1 });
         } catch (err) { console.error('media', err); api.toast(L.bad); }
