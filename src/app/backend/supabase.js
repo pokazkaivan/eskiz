@@ -57,6 +57,23 @@ export function createSupabaseBackend(url, key) {
     media: {
       async upload(path, blob) { const { error } = await sb.storage.from('media').upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: '31536000' }); if (error && !/exists|Duplicate/i.test(error.message)) throw error; },
       async download(path) { const { data, error } = await sb.storage.from('media').download(path); if (error) throw error; return data; },
+      /** Усі файли в теці користувача: [{ name, created }]. */
+      async list(prefix) {
+        const out = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await sb.storage.from('media').list(prefix, { limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } });
+          if (error) throw error;
+          for (const f of data || []) if (f.id) out.push({ name: f.name, created: Date.parse(f.created_at) || 0 });
+          if (!data || data.length < 1000) return out;
+        }
+      },
+      async remove(paths) {
+        for (let i = 0; i < paths.length; i += 100) { const { error } = await sb.storage.from('media').remove(paths.slice(i, i + 100)); if (error) throw error; }
+      },
+      /** Позначки «без посилань із …»: Map(шлях → мс). */
+      async orphans() { return new Map(check(await sb.from('media_orphans').select('path,since')).map((r) => [r.path, Date.parse(r.since)])); },
+      async markOrphans(list) { if (list.length) check(await sb.from('media_orphans').upsert(list.map((x) => ({ path: x.path, since: new Date(x.since).toISOString() })), { onConflict: 'user_id,path' })); },
+      async unmarkOrphans(paths) { for (let i = 0; i < paths.length; i += 100) check(await sb.from('media_orphans').delete().in('path', paths.slice(i, i + 100))); },
     },
 
     async listBoards() {

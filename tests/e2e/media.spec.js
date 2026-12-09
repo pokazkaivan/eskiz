@@ -322,3 +322,39 @@ test('стиснення: скриншот без втрат, фото з втр
   const srcs = await m.locator('img').evaluateAll((els) => els.map((e) => e.getAttribute('src')));
   expect(new Set(srcs).size).toBe(2);
 });
+
+test('прибирання: картинка видаленої наліпки зникає зі сховища лише через 30 днів без посилань', async ({ browser, server }) => {
+  const uid = server.addUser('gc@x.ua');
+  const a = await device(browser, server);
+  await login(a.page, 'gc@x.ua');
+  await addImage(a.page, await img(a.page, 'shot', 300, 200));
+  await addImage(a.page, await img(a.page, 'photo', 300, 200));
+  await expect.poll(() => server.media.size).toBe(2);
+  await expect(a.page.locator('#sync')).toHaveAttribute('data-s', 'synced', { timeout: 8000 });
+  // Видаляємо другу наліпку.
+  await a.page.locator('#media .media').nth(1).click();
+  await a.page.keyboard.press('Delete');
+  await expect(a.page.locator('#media .media')).toHaveCount(1);
+  await expect(a.page.locator('#sync')).toHaveAttribute('data-s', 'synced', { timeout: 8000 });
+  const run = async () => { await a.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('eskiz-gc-')).forEach((k) => localStorage.removeItem(k))); await a.page.reload(); await expect(a.page.locator('body')).not.toHaveClass(/booting/); await a.page.waitForTimeout(1500); };
+
+  // Перший прохід: лише позначка на файл без посилань, обидва файли на місці.
+  await run();
+  const marks = [...(server.orph.get(uid) || new Map()).keys()];
+  expect(marks).toHaveLength(1);
+  const gone = uid + '/' + marks[0];
+  expect(server.media.has(gone)).toBe(true);
+  expect(server.media.size).toBe(2);
+
+  // «Минуло 30 днів»: позначка й файл старі — файл видаляється, живий лишається.
+  const DAY = 864e5;
+  server.orph.get(uid).set(gone.slice(uid.length + 1), Date.now() - 31 * DAY);
+  for (const p of server.media.keys()) server.mediaAt.set(p, Date.now() - 40 * DAY);
+  await run();
+  expect(server.media.has(gone)).toBe(false);
+  expect(server.media.size).toBe(1);
+  await expect(a.page.locator('#media .media')).toHaveCount(1);
+  await expect(a.page.locator('#media .media')).not.toHaveClass(/missing/);
+  expect(a.errors).toEqual([]);
+  await a.close();
+});

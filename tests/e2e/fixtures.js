@@ -8,6 +8,7 @@ export function createMockServer() {
   const settings = new Map();
   const events = [];
   const media = new Map(); // path -> data URL
+  const mediaAt = new Map(), orph = new Map(); // час завантаження файлу; позначки «без посилань»
   let seq = 0;
   const ub = (uid) => boards.get(uid) || (boards.set(uid, new Map()), boards.get(uid));
   const need = (a) => { if (!a.uid) throw new Error('not authenticated'); };
@@ -51,12 +52,17 @@ export function createMockServer() {
       events.push({ seq: ++seq, uid: a.uid, kind: 'settings', row: a.s });
       return true;
     },
-    mediaPut(a) { need(a); if (!a.path.startsWith(a.uid + '/')) throw new Error('row-level security'); media.set(a.path, a.u); return true; },
+    mediaPut(a) { need(a); if (!a.path.startsWith(a.uid + '/')) throw new Error('row-level security'); if (!media.has(a.path)) { media.set(a.path, a.u); mediaAt.set(a.path, Date.now()); } return true; },
+    mediaList(a) { need(a); return [...media.keys()].filter((p) => p.startsWith(a.uid + '/')).map((p) => ({ name: p.slice(a.uid.length + 1), created: mediaAt.get(p) || 0 })); },
+    mediaRemove(a) { need(a); for (const p of a.paths) if (p.startsWith(a.uid + '/')) { media.delete(p); mediaAt.delete(p); } return true; },
+    orphans(a) { need(a); return [...(orph.get(a.uid) || new Map())]; },
+    markOrphans(a) { need(a); const m = orph.get(a.uid) || new Map(); for (const x of a.list) m.set(x.path, x.since); orph.set(a.uid, m); return true; },
+    unmarkOrphans(a) { need(a); const m = orph.get(a.uid); if (m) for (const p of a.paths) m.delete(p); return true; },
     mediaGet(a) { need(a); if (!a.path.startsWith(a.uid + '/')) throw new Error('row-level security'); return media.get(a.path) || null; },
     events(a) { return events.filter((e) => e.uid === a.uid && e.seq > a.since); },
   };
   return {
-    users, boards, settings, media,
+    users, boards, settings, media, mediaAt, orph,
     confirm(email) { users.get(email).confirmed = true; },
     addUser(email, password = 'password123') { ops.signUp({ email, password }); users.get(email).confirmed = true; return users.get(email).id; },
     handle(op, json) {

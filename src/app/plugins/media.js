@@ -2,6 +2,7 @@
 // Дані — board.x.media: {id, f, u, x, y, w, h, z}. f — файл, u — власник (id користувача; null — лише на цьому пристрої).
 // Файли: кеш у IndexedDB на пристрої + приватний бакет Supabase Storage {u}/{f}.
 import { currentLang } from '../i18n.js';
+import { TRASH_DAYS } from '../model.js';
 import { floatBar, onView, ICONS } from './float.js';
 import { snapAngle, normAngle, resizeKeepCorner, rotBox } from './geom.js';
 
@@ -129,6 +130,39 @@ async function contentName(file) {
   } catch { return null; }
 }
 
+// ─── Прибирання сховища ──────────────────────────────────────────────────
+const DAY = 864e5;
+/** Файли наліпок, на які посилається дошка (лише власні або ще не вивантажені). */
+const refsOf = (data, uid) => ((data && data.x && Array.isArray(data.x.media)) ? data.x.media : (data && Array.isArray(data.media) ? data.media : []))
+  .filter((m) => m && typeof m.f === 'string' && (!m.u || m.u === uid)).map((m) => m.f);
+
+/**
+ * Що зробити з файлами у сховищі. Файл видаляється, лише якщо:
+ * на нього не посилається жодна дошка, ні дошка в кошику молодша за `days`, позначка «без посилань»
+ * старша за `days` і сам файл завантажено давніше ніж `days` тому (захист від гонок між пристроями).
+ * Файл із видаленої дошки отримує позначку з датою видалення — тож зникає разом із дошкою з кошика.
+ */
+export function planGc({ files, rows, local = [], localTrash = [], orphans, uid, now = Date.now(), days = 30 }) {
+  const live = new Set(), trashAt = new Map();
+  const addTrash = (f, at) => trashAt.set(f, Math.max(trashAt.get(f) || 0, at));
+  for (const r of rows) {
+    if (!r.deleted) refsOf(r.data, uid).forEach((f) => live.add(f));
+    else if (r.deletedAt) refsOf(r.data, uid).forEach((f) => addTrash(f, r.deletedAt));
+  }
+  for (const b of local) refsOf(b, uid).forEach((f) => live.add(f));
+  for (const e of localTrash) refsOf(e.board, uid).forEach((f) => addTrash(f, e.at));
+  const win = days * DAY, del = [], mark = [], unmark = [], names = new Set(files.map((f) => f.name));
+  for (const { name, created } of files) {
+    const had = orphans.get(name);
+    if (live.has(name)) { if (had != null) unmark.push(name); continue; }
+    const since = trashAt.has(name) ? trashAt.get(name) : had ?? now;
+    if (since !== had) mark.push({ path: name, since });
+    if (now - since >= win && now - (created || now) >= win) del.push(name);
+  }
+  for (const p of orphans.keys()) if (!names.has(p)) unmark.push(p); // файлу вже немає
+  return { del, mark, unmark };
+}
+
 export default {
   id: 'media',
   name: L.name,
@@ -217,7 +251,27 @@ export default {
         if (changed.size) api.dirty([...changed]);
       }
     }
-    api.on('user', (u) => { if (u) setTimeout(uploadPending, 800); });
+    api.on('user', (u) => { if (u) { setTimeout(uploadPending, 800); setTimeout(gc, import.meta.env.VITE_BACKEND === 'mock' ? 600 : 20000); } });
+
+    /** Раз на добу: прибрати зі сховища картинки, на які 30 днів не посилається жодна дошка. */
+    async function gc() {
+      const u = api.user, be = api.backend && api.backend.media;
+      if (!u || !be || !be.list || !api.state || upBusy) return;
+      const key = 'eskiz-gc-' + u.id;
+      try { if (Date.now() - (+localStorage.getItem(key) || 0) < DAY) return; } catch { /* без сховища — пробуємо */ }
+      try {
+        const [files, rows, orphans] = await Promise.all([be.list(u.id), api.backend.listBoards(), be.orphans()]);
+        if (!api.user || api.user.id !== u.id) return;
+        const plan = planGc({ files, rows, local: api.state.boards, localTrash: api.state.trash || [], orphans, uid: u.id, days: TRASH_DAYS });
+        const del = plan.del.slice(0, 200);
+        if (plan.mark.length) await be.markOrphans(plan.mark);
+        if (del.length) await be.remove(del.map((f) => u.id + '/' + f));
+        const un = [...plan.unmark, ...del];
+        if (un.length) await be.unmarkOrphans(un);
+        for (const f of del) uploaded.delete(f);
+        try { localStorage.setItem(key, String(Date.now())); } catch { /* ок */ }
+      } catch (e) { console.warn('media gc', e); }
+    }
     addEventListener('online', () => uploadPending());
     let rT = 0;
 
