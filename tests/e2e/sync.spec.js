@@ -1,6 +1,7 @@
 import { test, expect, device, login, makeCard, newBoard } from './fixtures.js';
 
 test('два пристрої: зміни приходять у реальному часі, офлайн-правки доходять після відновлення', async ({ browser, server }) => {
+  test.setTimeout(60000); // два браузери й офлайн-сценарій: ~8 с самостійно, довше, коли паралельно йдуть інші тести
   server.addUser('sync@x.ua');
   const pc = await device(browser, server), tab = await device(browser, server, { viewport: { width: 1024, height: 768 } });
   await login(pc.page, 'sync@x.ua');
