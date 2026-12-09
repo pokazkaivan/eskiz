@@ -1,7 +1,7 @@
 // Редактор полотна: картки, маркер, гумка, дошки, історія, графік. Має API для плагінів (бета-фіч).
 import {
   GRID, COLORS, PENS, cname, uid, clamp, r1, dayKey, esc, md, toggleTodoLine, autoDone, setDone,
-  pathD, dseg, fitView, emptyBoard, boardData,
+  pathD, lineDir, dseg, fitView, emptyBoard, boardData,
 } from './model.js';
 import { t } from './i18n.js';
 
@@ -338,7 +338,23 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     if (g.type === 'pan') { v.x = g.vx + e.clientX - g.sx; v.y = g.vy + e.clientY - g.sy; applyView(); return; }
     const [wx, wy] = toWorld(e.clientX, e.clientY);
     if (g.type === 'stroke') {
-      const p = g.s.pts, l = p[p.length - 1];
+      const p = g.s.pts;
+      // Shift — рівна лінія: напрям (горизонталь, вертикаль чи діагональ) береться з перших пікселів руху
+      // від точки, де затиснули Shift. Відпустили Shift — лінія фіксується, далі малюється вільно.
+      if (e.shiftKey) {
+        if (!g.st) g.st = { base: p.length, a: p[p.length - 1], dir: null };
+        const st = g.st, dx = wx - st.a[0], dy = wy - st.a[1];
+        if (!st.dir) {
+          if (Math.hypot(dx, dy) * v.z < 8) return;
+          st.dir = lineDir(dx, dy);
+        }
+        const len = dx * st.dir[0] + dy * st.dir[1];
+        p.length = st.base;
+        p.push([r1(st.a[0] + st.dir[0] * len), r1(st.a[1] + st.dir[1] * len)]);
+        g.el.setAttribute('d', pathD(p)); return;
+      }
+      g.st = null;
+      const l = p[p.length - 1];
       if (Math.hypot(wx - l[0], wy - l[1]) * v.z < 1.5) return;
       if (p.length < 5000) p.push([r1(wx), r1(wy)]);
       g.el.setAttribute('d', pathD(p)); return;

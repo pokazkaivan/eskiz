@@ -4,7 +4,10 @@ textarea,input{user-select:text;-webkit-user-select:text}
 #stage{position:fixed;inset:0;overflow:hidden;touch-action:none;background-image:radial-gradient(circle,var(--dot) 1.1px,transparent 1.4px)}
 #stage.nogrid{background-image:none}
 #world{position:absolute;left:0;top:0;transform-origin:0 0}
-#ink{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+/* Шари полотна: картки (зі своїм порядком z усередині) → стрілки плагінів (z 2) → малюнок маркером завжди згори → прев'ю. */
+#layer{position:absolute;left:0;top:0;z-index:1}
+#ink{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:4}
+#ghost{z-index:5}
 #ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .s-k{stroke:var(--ink)}.s-y{stroke:#f0bf00}.s-o{stroke:#ff8a3d}.s-p{stroke:#ff5f9e}.s-v{stroke:#8f6dff}.s-b{stroke:#2f8fff}.s-g{stroke:#2fb355}
 .card{position:absolute;border-radius:14px;padding:14px 16px;overflow:hidden;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.14),0 8px 22px rgba(0,0,0,.08)}
