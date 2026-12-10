@@ -37,7 +37,12 @@ const T = {
     h1: 'Your thinking, laid out on one canvas',
     lead: 'Eskiz is an infinite board for people who plan with their eyes: cards with notes and to-dos, a marker on top of everything, images — and every change synced across your devices.',
     cta1: 'Start for free', cta2: 'Try without signing up', note: 'Free to start · No card needed · Works in any browser',
-    pick: 'Show me a board for', demoAria: 'A live sample Eskiz board. You can drag the cards.',
+    pick: 'Show me a board for', demoAria: 'A live sample Eskiz board. Drag the cards, or pick the marker and draw.',
+    tools: ['Select and move (V)', 'Card (1)', 'Marker (2)', 'Eraser (3)'], colors: 'Marker colour', hint: 'It’s live — pick the marker and draw', newCard: 'New card', newCardP: 'Drag me anywhere',
+    story: { kicker: 'Sound familiar?', h: 'Your plans are scattered across a dozen places',
+      steps: ['A to-do in notes. A link in a chat. A sketch on a napkin. A screenshot lost somewhere in your gallery.', 'Eskiz pulls it all onto one canvas — as cards you can move, tick off and connect.', 'Now the whole plan fits on one screen. And it’s finally clear what to do next.'],
+      frags: { notesApp: 'Notes', notes: ['Train tickets', 'Thermos & flashlight'], chatApp: 'Chat', chat: 'Look at this cabin! cabins.example/forest', photo: 'IMG_2041.jpg', napkin: 'route?', remindApp: 'Reminder', remind: 'Fri, 6 pm — leave for the station', budgetApp: 'Calculator', budget: '$350 total',
+        cTrip: 'Weekend trip', cCabin: 'Cabin', cCabinP: 'Forest cabin, 2 nights', cRoute: 'Route', cRouteP: 'Station → lake → summit', cWhen: 'Friday', cWhenP: 'Leave at <b>6 pm</b>', cBudget: 'Budget', cBudgetP: '<b>$350</b> total' } },
     tabsH: 'Everything a plan needs — and nothing it doesn’t',
     tabsSub: 'Cards, a marker and images live on the same infinite canvas, so the whole picture fits on one screen.',
     tryIt: 'Try it now',
@@ -47,7 +52,7 @@ const T = {
       { id: 'images', tab: 'Images', h: 'Drop in photos and screenshots as stickers', p: 'Paste or drag an image onto the board. Eskiz adds a white sticker border, and you can move, resize and rotate it.', pts: ['Cut-out PNGs keep their shape', 'Images are compressed without visible loss', 'Rotate freely or in 15° steps with Shift'], alt: 'A kitchen moodboard with photo stickers, a plant cut-out and cards with a shopping list' },
       { id: 'trash', tab: 'Boards & trash', h: 'Many boards, and nothing gets lost', p: 'Keep separate boards for work, trips and studies. A deleted board waits in the trash for 30 days, ready to restore on any device.', pts: ['Restore in one click, on any device', 'Download a backup of all boards at any time', 'Changes sync the moment you’re back online'], alt: 'The Eskiz boards menu with the trash open and two deleted boards ready to restore' },
     ],
-    stats: [['$0', 'to start — no card needed'], ['5 boards', 'on the free plan'], ['30 days', 'to restore a deleted board'], ['0 installs', 'works in any modern browser']],
+    stats: [['$0', 'to start — no card needed'], ['5 boards', 'on the free plan'], ['30 days', 'to restore a deleted board'], ['1 tab', 'is all it takes — nothing to install']],
     gridH: 'Small details that make it a joy',
     grid: [
       ['canvas', 'An infinite canvas', 'Zoom out to see the whole plan, zoom in to work. Space + drag to move around.'],
@@ -60,7 +65,7 @@ const T = {
     privH: 'Only you can see your boards',
     privP: 'Every board is tied to your account, and the server itself checks who can open it. No ads, no selling data. Download a backup of all your boards at any time, or delete your account with all its data in two clicks.',
     privBtn: 'Privacy Policy', privHref: '/privacy/',
-    bigH: 'Thinking is easier when you can see it', bigP: 'Lay out this week on Eskiz — it takes a minute.', bigBtn: 'Create a free account',
+    bigH: ['Thinking is easier when you ', 'can see it'], bigP: 'Lay out this week on Eskiz — it takes a minute.', bigBtn: 'Create a free account',
     startH: 'Need help getting started?',
     start: [['guest', 'Try without signing up', 'Open a sample board in your browser. Nothing to install.', '/app/#guest'], ['keys', 'Keyboard shortcuts', '1 for a card, 2 for the marker, 3 for the eraser. The ? button lists the rest.', '/app/#guest'], ['lock', 'Privacy & your data', 'What we store, where, and how to export or delete it.', '/privacy/'], ['mail', 'Write to us', 'Questions, bugs or ideas — we read every email.', 'mailto:%VITE_CONTACT_EMAIL%']],
     faqH: 'Questions',
@@ -86,7 +91,12 @@ const T = {
     h1: 'Ваші думки, розкладені на одному полотні',
     lead: 'Ескіз — нескінченна дошка для тих, хто планує очима: картки з нотатками й справами, маркер поверх усього, картинки — і кожна зміна на всіх ваших пристроях.',
     cta1: 'Почати безкоштовно', cta2: 'Спробувати без реєстрації', note: 'Безкоштовно для старту · Без картки · Працює в будь-якому браузері',
-    pick: 'Покажіть дошку для', demoAria: 'Жива демо-дошка Ескізу. Картки можна перетягувати.',
+    pick: 'Покажіть дошку для', demoAria: 'Жива демо-дошка Ескізу. Перетягуйте картки або візьміть маркер і малюйте.',
+    tools: ['Виділення й переміщення (V)', 'Картка (1)', 'Маркер (2)', 'Гумка (3)'], colors: 'Колір маркера', hint: 'Це жива дошка — візьміть маркер і малюйте', newCard: 'Нова картка', newCardP: 'Перетягніть мене куди завгодно',
+    story: { kicker: 'Знайомо?', h: 'Ваші плани розкидані по десятку місць',
+      steps: ['Справа — в нотатках. Посилання — в чаті. Схема — на серветці. Скриншот — десь у галереї.', 'Ескіз збирає все на одне полотно — картками, які можна рухати, відмічати й з’єднувати.', 'Тепер увесь план — на одному екрані. І нарешті ясно, що робити далі.'],
+      frags: { notesApp: 'Нотатки', notes: ['Квитки на потяг', 'Термос і ліхтарик'], chatApp: 'Чат', chat: 'Глянь, яка хатинка! cabins.example/forest', photo: 'IMG_2041.jpg', napkin: 'маршрут?', remindApp: 'Нагадування', remind: 'Пт, 18:00 — виїзд на вокзал', budgetApp: 'Калькулятор', budget: '8 000 грн разом',
+        cTrip: 'Вихідні в горах', cCabin: 'Хатинка', cCabinP: 'У лісі, 2 ночі', cRoute: 'Маршрут', cRouteP: 'Вокзал → озеро → вершина', cWhen: 'П’ятниця', cWhenP: 'Виїзд о <b>18:00</b>', cBudget: 'Бюджет', cBudgetP: '<b>8 000 грн</b> разом' } },
     tabsH: 'Усе, що потрібно для плану, і нічого зайвого',
     tabsSub: 'Картки, маркер і картинки живуть на одному нескінченному полотні — уся картина вміщується на один екран.',
     tryIt: 'Спробувати зараз',
@@ -96,7 +106,7 @@ const T = {
       { id: 'images', tab: 'Картинки', h: 'Додавайте фото й скриншоти як наліпки', p: 'Вставте або перетягніть картинку на дошку. Ескіз додасть білу рамку наліпки, а ви зможете рухати, масштабувати й повертати її.', pts: ['Вирізані PNG зберігають свою форму', 'Картинки стискаються без помітної втрати якості', 'Поворот вільний або кроком 15° із Shift'], alt: 'Мудборд кухні з фото-наліпками, вирізаною рослиною й картками зі списком покупок' },
       { id: 'trash', tab: 'Дошки й кошик', h: 'Багато дощок — і нічого не губиться', p: 'Тримайте окремі дошки для роботи, поїздок і навчання. Видалена дошка 30 днів чекає в кошику, і її можна відновити на будь-якому пристрої.', pts: ['Відновлення в один клік, на будь-якому пристрої', 'Резервна копія всіх дощок — будь-коли', 'Зміни синхронізуються, щойно з’явиться інтернет'], alt: 'Меню дощок Ескізу з відкритим кошиком і двома видаленими дошками, готовими до відновлення' },
     ],
-    stats: [['0 грн', 'щоб почати — без картки'], ['5 дощок', 'на безкоштовному тарифі'], ['30 днів', 'щоб відновити видалену дошку'], ['0 встановлень', 'працює в будь-якому браузері']],
+    stats: [['0 грн', 'щоб почати — без картки'], ['5 дощок', 'на безкоштовному тарифі'], ['30 днів', 'щоб відновити видалену дошку'], ['1 вкладка', 'і все працює — нічого не треба встановлювати']],
     gridH: 'Дрібниці, з якими приємно працювати',
     grid: [
       ['canvas', 'Нескінченне полотно', 'Віддаліться, щоб побачити весь план, наблизьтесь, щоб працювати. Пробіл + тягнути — рух полотном.'],
@@ -109,7 +119,7 @@ const T = {
     privH: 'Ваші дошки бачите лише ви',
     privP: 'Кожна дошка прив’язана до вашого акаунта, і сам сервер перевіряє, хто може її відкрити. Без реклами й без продажу даних. Резервну копію всіх дощок можна завантажити будь-коли, а акаунт з усіма даними — видалити у два кліки.',
     privBtn: 'Політика конфіденційності', privHref: '/uk/privacy/',
-    bigH: 'Думати легше, коли бачиш', bigP: 'Розкладіть цей тиждень на Ескізі — це займе хвилину.', bigBtn: 'Створити безкоштовний акаунт',
+    bigH: ['Думати легше, коли ', 'бачиш'], bigP: 'Розкладіть цей тиждень на Ескізі — це займе хвилину.', bigBtn: 'Створити безкоштовний акаунт',
     startH: 'З чого почати?',
     start: [['guest', 'Спробувати без реєстрації', 'Відкрийте приклад дошки в браузері. Нічого не треба встановлювати.', '/app/#guest'], ['keys', 'Гарячі клавіші', '1 — картка, 2 — маркер, 3 — гумка. Кнопка «?» покаже решту.', '/app/#guest'], ['lock', 'Приватність і ваші дані', 'Що ми зберігаємо, де, і як усе експортувати чи видалити.', '/uk/privacy/'], ['mail', 'Напишіть нам', 'Питання, помилки чи ідеї — ми читаємо кожен лист.', 'mailto:%VITE_CONTACT_EMAIL%']],
     faqH: 'Питання',
@@ -126,27 +136,84 @@ const T = {
   },
 };
 
+// ── Типограф: нерозривні пробіли після коротких слів і перед тире, щоб рядки не закінчувались на «в», «на», «a», «the». ──
+const SHORT = {
+  uk: 'в|у|і|й|з|із|зі|о|а|та|не|ні|до|на|за|по|від|для|що|як|це|чи|без|під|над|при|про|ще|вже|його|її|їх|все|усе|раз|те|той|тут|там|де|бо|аж|же|ж|ми|ви|ти|він|вона|можна|до',
+  en: 'a|an|the|to|of|in|on|at|by|for|and|or|is|it|as|no|so|be|we|you|your|our|my|its|with|from|into|any|all|one|two|than|that|this|now|up',
+};
+function ty(str, lang) {
+  if (typeof str !== 'string') return str;
+  const re = new RegExp(`(^|[\\s(«“"])(${SHORT[lang]}) `, 'gi');
+  let out = str;
+  for (let i = 0; i < 2; i++) out = out.replace(re, (m, a, w) => `${a}${w} `); // двічі: «і на столі»
+  return out.replace(/ ([—–]) /g, ' $1 ').replace(/(\d) (\d{3})/g, '$1 $2').replace(/(\d) (грн|км|хв|год|днів|дощок|boards|days|min|km|h)\b/g, '$1 $2');
+}
+/** Рекурсивно пропускає всі рядки текстів мови через типограф (крім посилань і службових полів). */
+const SKIP = new Set(['lang', 'home', 'href', 'privHref', 'termsHref', 'currency', 'ogLocale', 'ogAlt', 'id']);
+function typo(o, lang, key) {
+  if (typeof o === 'string') return SKIP.has(key) || /^[/#]|^mailto:/.test(o) ? o : ty(o, lang);
+  if (Array.isArray(o)) return o.map((x) => typo(x, lang, key));
+  if (o && typeof o === 'object') return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typo(v, lang, k)]));
+  return o;
+}
+/** Заголовок по словах — для поступової появи. Нерозривні пробіли тримають пари слів разом. */
+const words = (t) => t.split(' ').map((w, i) => `<span class="w" style="--i:${i}"><span>${w}</span></span>`).join(' ');
+
 const USE_ART = [
   '<span class="c-y" style="left:8%;top:12%;width:42%;height:52%"></span><span class="c-b" style="left:56%;top:20%;width:36%;height:34%"></span><span class="c-k" style="left:30%;top:62%;width:40%;height:28%"></span>',
   '<span class="c-o" style="left:10%;top:16%;width:30%;height:40%"></span><span class="c-o" style="left:46%;top:16%;width:30%;height:40%"></span><span class="c-g" style="left:28%;top:62%;width:44%;height:28%"></span>',
   '<span class="c-v" style="left:12%;top:12%;width:76%;height:30%"></span><span class="c-p" style="left:12%;top:50%;width:36%;height:38%"></span><span class="c-k" style="left:52%;top:50%;width:36%;height:38%"></span>',
 ];
 
+/** Епізод «хаос → порядок»: шматки планів із різних застосунків (raw) і те, чим вони стають на дошці (card).
+ *  from/to: [x, y, w, h, поворот] на сцені 1000×560. */
+function storyHTML(S) {
+  const F = S.frags;
+  const todo = (t, on) => `<div class="todo${on ? ' on' : ''}"><i></i><span>${t}</span></div>`;
+  const items = [
+    { k: 'notes', from: [10, 20, 230, 150, -8], to: [40, 96, 260, 190, 0], c: 'y',
+      raw: `<div class="raw notes"><small>${F.notesApp}</small>${F.notes.map((n) => `<p>☐ ${n}</p>`).join('')}</div>`,
+      card: `<h3>${F.cTrip}</h3>${todo(F.notes[0])}${todo(F.notes[1])}` },
+    { k: 'chat', from: [700, 0, 260, 110, 6], to: [330, 96, 250, 130, 0], c: 'b',
+      raw: `<div class="raw chat"><small>${F.chatApp}</small><p class="bubble">${F.chat}</p></div>`,
+      card: `<h3>${F.cCabin}</h3><p>${F.cCabinP}</p>` },
+    { k: 'photo', from: [400, 330, 220, 170, -12], to: [610, 90, 330, 210, 3], c: 'ph',
+      raw: '<div class="raw photo"><span class="img"></span><small>' + F.photo + '</small></div>',
+      card: '<span class="img"></span>' },
+    { k: 'napkin', from: [30, 330, 230, 170, 9], to: [40, 320, 260, 140, 0], c: 'k',
+      raw: `<div class="raw napkin"><svg viewBox="0 0 200 120" aria-hidden="true"><path d="M14 96 C 50 40, 80 100, 112 58 S 170 30, 186 18"/><circle cx="186" cy="18" r="6"/><circle cx="14" cy="96" r="6"/></svg><small>${F.napkin}</small></div>`,
+      card: `<h3>${F.cRoute}</h3><p>${F.cRouteP}</p>` },
+    { k: 'remind', from: [740, 380, 240, 86, -4], to: [330, 260, 250, 120, 0], c: 'o',
+      raw: `<div class="raw remind"><small>${F.remindApp}</small><p>${F.remind}</p></div>`,
+      card: `<h3>${F.cWhen}</h3><p>${F.cWhenP}</p>` },
+    { k: 'budget', from: [330, 30, 200, 116, 5], to: [620, 330, 220, 120, -2], c: 'g',
+      raw: `<div class="raw calc"><small>${F.budgetApp}</small><p>${F.budget}</p></div>`,
+      card: `<h3>${F.cBudget}</h3><p>${F.cBudgetP}</p>` },
+  ];
+  return items.map((it) => `<div class="frag f-${it.k}" data-from="${it.from.join(',')}" data-to="${it.to.join(',')}" style="width:${it.to[2]}px;height:${it.to[3]}px;transform:translate(${it.to[0]}px,${it.to[1]}px) rotate(${it.to[4]}deg);--m:1">${it.raw}<article class="fcardx ${it.c === 'ph' ? 'sticker' : 'c-' + it.c}">${it.card}</article></div>`).join('');
+}
+
 function page(L) {
+  L = typo(L, L.lang);
   const th = THEME[L.lang], scenes = SCENES[L.lang], first = Object.keys(scenes)[0];
   const shot = (id, alt, eager) => ['light', 'dark'].map((m) =>
     `<img class="shot-${m}" src="/landing/${id}-${L.lang}-${m}.webp" width="2160" height="1320" alt="${m === 'light' ? alt : ''}"${m === 'dark' ? ' aria-hidden="true"' : ''} loading="${eager ? 'eager' : 'lazy'}" decoding="async">`).join('');
-  const tabs = L.tabs.map((t, i) => `<button type="button" role="tab" id="tab-${t.id}" aria-controls="panel-${t.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${t.tab}</button>`).join('');
+  const tabs = L.tabs.map((t, i) => `<button type="button" role="tab" id="tab-${t.id}" aria-controls="panel-${t.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${t.tab}</span><i class="prog" aria-hidden="true"></i></button>`).join('');
   const panels = L.tabs.map((t, i) => `
     <div class="panel" role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}"${i ? ' hidden' : ''}>
       <div class="ptext"><h3>${t.h}</h3><p>${t.p}</p><ul class="pts">${t.pts.map((x) => `<li>${CHECK}<span>${x}</span></li>`).join('')}</ul><a class="more" href="/app/#guest">${L.tryIt} ${ARROW}</a></div>
-      <figure class="frame">${shot(t.id, t.alt, i === 0)}</figure>
+      <figure class="frame" data-tilt>${shot(t.id, t.alt, i === 0)}</figure>
     </div>`).join('');
+  const count = (n) => n.replace(/(\d+)/, '<span data-count="$1">$1</span>');
+  const TOOLS = ['<svg viewBox="0 0 24 24"><path d="M6 3.5l12.5 8-5.6 1.4-2.7 5.6z"/></svg>', '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>', '<svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/></svg>', '<svg viewBox="0 0 24 24"><path d="M9 20h11"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/></svg>'];
+  const toolIds = ['select', 'card', 'marker', 'eraser'];
+  const INKC = [['k', '#17171a'], ['o', '#ff8a3d'], ['p', '#ff5f9e'], ['b', '#2f8fff'], ['g', '#2fb355'], ['v', '#8b6cff']];
   return `<!DOCTYPE html>
 <html lang="${L.lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>document.documentElement.classList.add('js')</script>
 <title>${L.title}</title>
 <meta name="description" content="${L.desc}">
 <link rel="canonical" href="%VITE_SITE_URL%${L.home}">
@@ -165,6 +232,7 @@ function page(L) {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" as="image" href="/landing/plan-${L.lang}-light.webp" media="(prefers-color-scheme: light)">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"${L.name}","applicationCategory":"ProductivityApplication","operatingSystem":"Web","inLanguage":"${L.lang}","offers":{"@type":"Offer","price":"0","priceCurrency":"${L.currency}"},"description":"${L.ld}"}</script>
 </head>
 <body class="landing">
@@ -178,57 +246,75 @@ function page(L) {
 
 <main>
 <section class="hero">
-  <h1>${L.h1}</h1>
-  <p class="lead">${L.lead}</p>
-  <div class="cta"><a class="btn pri big" href="/app/#signup">${L.cta1}</a><a class="btn big" href="/app/#guest" id="tryguest">${L.cta2}</a></div>
-  <p class="note">${L.note}</p>
-  <div class="picker" role="group" aria-label="${L.pick}"><span class="plabel">${L.pick}</span>${Object.entries(scenes).map(([k, s]) => `<button type="button" class="chip${k === first ? ' on' : ''}" data-scene="${k}" aria-pressed="${k === first}">${s.label}</button>`).join('')}</div>
-  <div class="scene-wrap" id="scenewrap">
+  <h1 class="split">${words(L.h1)}</h1>
+  <p class="lead intro" style="--d:.35s">${L.lead}</p>
+  <div class="cta intro" style="--d:.5s"><a class="btn pri big" href="/app/#signup">${L.cta1}</a><a class="btn big" href="/app/#guest" id="tryguest">${L.cta2}</a></div>
+  <p class="note intro" style="--d:.6s">${L.note}</p>
+  <div class="picker intro" style="--d:.7s" role="group" aria-label="${L.pick}"><span class="plabel">${L.pick}</span>${Object.entries(scenes).map(([k, s]) => `<button type="button" class="chip${k === first ? ' on' : ''}" data-scene="${k}" aria-pressed="${k === first}">${s.label}</button>`).join('')}</div>
+  <div class="scene-wrap intro" style="--d:.8s" id="scenewrap" data-tool="select">
     <div class="appbar" aria-hidden="true"><span class="pill">${LOGO}<b>${L.name}</b><i></i><span id="scenename">${scenes[first].label}</span></span><span class="pill tools"><i></i><i></i><i></i></span></div>
     <div class="scene" id="scene" aria-label="${L.demoAria}">${sceneHTML(scenes[first])}</div>
-    <div class="dbar" aria-hidden="true"><span class="on"><svg viewBox="0 0 24 24"><path d="M6 3.5l12.5 8-5.6 1.4-2.7 5.6z"/></svg></span><span><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M9 20h11"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/></svg></span><i class="c-k"></i><i class="c-y"></i><i class="c-o"></i><i class="c-p"></i><i class="c-b"></i><i class="c-g"></i></div>
+    <p class="dhint" id="dhint">${L.hint}</p>
+    <div class="dbar" role="toolbar" aria-label="${L.demoAria}">${toolIds.map((t, i) => `<button type="button" data-tool="${t}" title="${L.tools[i]}" aria-label="${L.tools[i]}" aria-pressed="${i === 0}"${i === 0 ? ' class="on"' : ''}>${TOOLS[i]}</button>`).join('')}<span class="dsep"></span>${INKC.map(([k, c], i) => `<button type="button" class="dot c-${k}${i === 1 ? ' on' : ''}" data-ink="${c}" aria-label="${L.colors} ${i + 1}" aria-pressed="${i === 1}"></button>`).join('')}</div>
+  </div>
+  <script type="application/json" id="demo-i18n">${JSON.stringify({ newCard: L.newCard, newCardP: L.newCardP })}</script>
+</section>
+
+<section class="story" id="story" aria-labelledby="story-h">
+  <div class="story-pin">
+    <div class="story-text">
+      <p class="kicker">${L.story.kicker}</p>
+      <h2 id="story-h">${L.story.h}</h2>
+      <ol class="story-steps">${L.story.steps.map((t, i) => `<li data-step="${i}"${i === 0 ? ' class="on"' : ''}>${t}</li>`).join('')}</ol>
+    </div>
+    <div class="story-stage" id="storystage" aria-hidden="true">
+      <div class="story-board"><div class="appbar"><span class="pill">${LOGO}<b>${L.name}</b><i></i><span>${L.story.frags.cTrip}</span></span></div>
+        <svg class="ink" viewBox="0 0 1000 560"><path class="sdraw" d="M300 190 Q 318 170 330 160" stroke="#ff8a3d"/><path class="sdraw" d="M316 156 L331 160 L322 173" stroke="#ff8a3d"/><path class="sdraw" d="M455 400 Q 520 470 612 400" stroke="#2f8fff"/><path class="sdraw" d="M596 396 L613 399 L604 414" stroke="#2f8fff"/><path class="sdraw" d="M640 470 q 40 -12 80 0 t 80 0" stroke="#ff5f9e"/></svg>
+      </div>
+      <div class="story-scene" id="storyscene">${storyHTML(L.story)}</div>
+    </div>
   </div>
 </section>
 
 <section class="band" id="product">
-  <div class="head"><h2>${L.tabsH}</h2><p class="sub">${L.tabsSub}</p></div>
-  <div class="tabs" role="tablist" aria-label="${L.tabsH}">${tabs}</div>
-  ${panels}
+  <div class="head" data-reveal><h2>${L.tabsH}</h2><p class="sub">${L.tabsSub}</p></div>
+  <div class="tabs" role="tablist" aria-label="${L.tabsH}" data-reveal>${tabs}</div>
+  <div class="panels" data-reveal>${panels}</div>
 </section>
 
 <section class="stats" aria-label="${L.name}">
-  <div class="sgrid">${L.stats.map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+  <div class="sgrid" data-reveal="stagger">${L.stats.map(([n, t]) => `<div class="stat"><b>${count(n)}</b><span>${t}</span></div>`).join('')}</div>
 </section>
 
 <section class="band">
-  <div class="head"><h2>${L.gridH}</h2></div>
-  <div class="cards4">${L.grid.map(([k, h, p], i) => `<article class="fcard t${i}">${ic(k)}<h3>${h}</h3><p>${p}</p></article>`).join('')}</div>
+  <div class="head" data-reveal><h2>${L.gridH}</h2></div>
+  <div class="cards4" data-reveal="stagger">${L.grid.map(([k, h, p], i) => `<article class="fcard t${i}">${ic(k)}<h3>${h}</h3><p>${p}</p></article>`).join('')}</div>
 </section>
 
 <section class="band tint" id="uses">
-  <div class="head"><h2>${L.usesH}</h2></div>
-  <div class="uses">${L.uses.map(([h, p], i) => `<article><div class="ub">${USE_ART[i]}</div><h3>${h}</h3><p>${p}</p></article>`).join('')}</div>
+  <div class="head" data-reveal><h2>${L.usesH}</h2></div>
+  <div class="uses" data-reveal="stagger">${L.uses.map(([h, p], i) => `<article><div class="ub">${USE_ART[i]}</div><h3>${h}</h3><p>${p}</p></article>`).join('')}</div>
 </section>
 
 <section class="band dark" id="privacy">
-  <div class="priv"><h2>${L.privH}</h2><p>${L.privP}</p><a class="btn" href="${L.privHref}">${L.privBtn}</a></div>
+  <div class="priv" data-reveal><h2>${L.privH}</h2><p>${L.privP}</p><a class="btn" href="${L.privHref}">${L.privBtn}</a></div>
 </section>
 
 <section class="band final">
-  <h2>${L.bigH}</h2>
-  <p>${L.bigP}</p>
-  <a class="btn pri big" href="/app/#signup">${L.bigBtn}</a>
-  <p class="note">${L.note}</p>
+  <h2 data-reveal>${L.bigH[0]}<span class="hl">${L.bigH[1]}<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16 C 60 6, 120 22, 180 12 S 270 8, 296 14"/></svg></span></h2>
+  <p data-reveal>${L.bigP}</p>
+  <div data-reveal><a class="btn pri big" href="/app/#signup">${L.bigBtn}</a></div>
+  <p class="note" data-reveal>${L.note}</p>
 </section>
 
 <section class="band" id="start">
-  <div class="head"><h2>${L.startH}</h2></div>
-  <div class="links4">${L.start.map(([k, h, p, href]) => `<a class="lcard" href="${href}">${ic(k)}<h3>${h} ${ARROW}</h3><p>${p}</p></a>`).join('')}</div>
+  <div class="head" data-reveal><h2>${L.startH}</h2></div>
+  <div class="links4" data-reveal="stagger">${L.start.map(([k, h, p, href]) => `<a class="lcard" href="${href}">${ic(k)}<h3>${h}\u00a0${ARROW}</h3><p>${p}</p></a>`).join('')}</div>
 </section>
 
 <section class="band" id="faq">
-  <div class="head"><h2>${L.faqH}</h2></div>
-  <div class="faq">${L.faq.map(([q, a]) => `\n    <details><summary>${q}</summary><p>${a}</p></details>`).join('')}
+  <div class="head" data-reveal><h2>${L.faqH}</h2></div>
+  <div class="faq" data-reveal>${L.faq.map(([q, a]) => `\n    <details><summary>${q}</summary><div class="ans"><p>${a}</p></div></details>`).join('')}
   </div>
 </section>
 </main>

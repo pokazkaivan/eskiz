@@ -8,6 +8,7 @@ test('лендінг: зміст, посилання, живі картки, б�
   await expect(page.locator('h1')).toContainText('на одному полотні');
   await expect(page.locator('a[href="/app/#signup"]').first()).toBeVisible();
   await expect(page.locator('#faq details')).toHaveCount(7);
+  await expect(page.locator('#story .frag')).toHaveCount(6);
   const card = page.locator('.dcard').first();
   await card.scrollIntoViewIfNeeded();
   const before = await card.boundingBox();
@@ -17,6 +18,26 @@ test('лендінг: зміст, посилання, живі картки, б�
   await page.mouse.up();
   const after = await card.boundingBox();
   expect(after.x - before.x).toBeGreaterThan(60);
+  // Жива дошка: маркер малює, гумка стирає, інструмент «Картка» додає картку.
+  const inkCount = () => page.locator('#scene .ink path').count();
+  const n0 = await inkCount();
+  await page.click('.dbar [data-tool=marker]');
+  const r = await page.locator('#scene').boundingBox();
+  await page.mouse.move(r.x + 300, r.y + 470); await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(r.x + 300 + i * 20, r.y + 470 - i * 3);
+  await page.mouse.up();
+  expect(await inkCount()).toBe(n0 + 1);
+  await page.click('.dbar [data-tool=eraser]');
+  const last = page.locator('#scene .ink path').last();
+  const lb = await last.boundingBox();
+  await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2);
+  await expect.poll(inkCount).toBe(n0);
+  const cards0 = await page.locator('#scene .dcard').count();
+  await page.click('.dbar [data-tool=card]');
+  const r2 = await page.locator('#scene').boundingBox(); // клік по панелі міг прокрутити сторінку
+  await page.mouse.click(r2.x + r2.width * 0.6, r2.y + r2.height * 0.9);
+  await expect(page.locator('#scene .dcard')).toHaveCount(cards0 + 1);
+  await expect(page.locator('#scenewrap')).toHaveAttribute('data-tool', 'select');
   // Перемикач сценаріїв демо-дошки.
   await page.locator('.chip[data-scene=trip]').click();
   await expect(page.locator('.chip[data-scene=trip]')).toHaveAttribute('aria-pressed', 'true');
