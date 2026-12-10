@@ -18,7 +18,9 @@ export function createServer() {
           guard();
           const m = userBoards(uid), cur = m.get(b.id);
           if (cur && cur.ts > b.ts) return false;
-          const row = structuredClone({ id: b.id, name: b.name, position: b.position, data: b.data, deleted: !!b.deleted, ts: b.ts });
+          const prev = m.get(b.id); // deletedAt — як deleted_at у базі
+          const deletedAt = b.deleted ? (prev && prev.deleted && prev.deletedAt) || Date.now() : null;
+          const row = structuredClone({ id: b.id, name: b.name, position: b.position, data: b.data, deleted: !!b.deleted, ts: b.ts, deletedAt });
           m.set(b.id, row);
           emit(uid, 'board', row);
           return true;

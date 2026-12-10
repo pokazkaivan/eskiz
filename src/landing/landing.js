@@ -4,7 +4,9 @@ import '@fontsource/onest/600.css';
 import '@fontsource/onest/700.css';
 import '../shared/base.css';
 import './landing.css';
-import { appLink } from '../shared/hosts.js';
+import { initControls } from './controls.js';
+
+initControls();
 
 // Масштаб демо-дошки під ширину екрана.
 const wrap = document.getElementById('scenewrap'), scene = document.getElementById('scene');
@@ -41,6 +43,3 @@ scene.querySelectorAll('.dcard').forEach((card) => {
 const nav = document.querySelector('.nav');
 addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
 document.getElementById('yr').textContent = new Date().getFullYear();
-
-// Застосунок — на app.<домен>: ведемо туди напряму, без зайвої переадресації.
-document.querySelectorAll('a[href^="/app/"]').forEach((a) => { a.href = appLink(a.getAttribute('href').slice(5)); });

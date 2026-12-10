@@ -1,9 +1,11 @@
 // Модель даних Ескізу: нормалізація, markdown, допоміжні функції. Без DOM — покрито unit-тестами.
+import { t as tr } from './i18n.js';
 
 export const GRID = 24;
 export const COLORS = ['k', 'y', 'o', 'p', 'v', 'b', 'g'];
 export const PENS = [3, 6, 12];
-export const CNAME = { k: 'Чорний', y: 'Жовтий', o: 'Помаранчевий', p: 'Рожевий', v: 'Бузковий', b: 'Блакитний', g: 'Зелений' };
+/** Назви кольорів мовою інтерфейсу. */
+export const cname = (c) => tr('colors')[c] || c;
 
 export const uid = () => {
   const a = new Uint8Array(9);
@@ -53,7 +55,7 @@ export function normBoard(b) {
   const cs = (Array.isArray(cards) ? cards : []).map(normCard).filter((c) => !ids.has(c.id) && ids.add(c.id));
   return {
     id: okId(b.id),
-    name: String(b.name || 'Дошка').slice(0, 120),
+    name: String(b.name || tr('board.default')).slice(0, 120),
     t: num(b.t ?? b.ts, 0),
     view: isObj(b.view) ? { x: num(b.view.x, 80), y: num(b.view.y, 80), z: clamp(num(b.view.z, 1), 0.2, 3) } : null,
     cards: cs,
@@ -91,7 +93,7 @@ export function normState(d) {
     return b;
   });
   const prefs = normPrefs(isObj(d.prefs) ? d.prefs : { snap: d.snap, pc: d.pc, cc: d.cc, pw: d.pw });
-  if (!boards.length) boards.push(emptyBoard('Дошка 1'));
+  if (!boards.length) boards.push(emptyBoard(tr('board.n', { n: 1 })));
   return {
     v: 2,
     boards,
@@ -103,15 +105,41 @@ export function normState(d) {
     spending: d.spending === true,
     pending: Array.isArray(d.pending) ? d.pending.filter((x) => typeof x === 'string') : [],
     tomb: isObj(d.tomb) ? Object.fromEntries(Object.entries(d.tomb).filter(([k, v]) => ID_RE.test(k) && Number.isFinite(+v))) : {},
+    trash: normTrash(d.trash),
   };
 }
 
-export const emptyBoard = (name = 'Нова дошка') => ({ id: uid(), name, t: 0, view: null, cards: [], strokes: [], x: {} });
-export const isEmptyBoard = (b) => !b.cards.length && !b.strokes.length;
+/** Скільки днів видалена дошка лежить у кошику (безкоштовний тариф). Те саме правило — у базі (trash_days). */
+export const TRASH_DAYS = 30;
+const DAY = 864e5;
+/** Коли дошка остаточно зникне з кошика (мс). */
+export const trashUntil = (e) => e.at + TRASH_DAYS * DAY;
+/** Кошик: [{ board, at }] — видалені дошки з вмістом; прострочені й порожні відкидаються. */
+export function normTrash(list, now = Date.now()) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : [])
+    .filter((e) => isObj(e) && isObj(e.board) && Number.isFinite(+e.at))
+    .map((e) => ({ board: normBoard(e.board), at: +e.at }))
+    .filter((e) => trashUntil(e) > now && !isEmptyBoard(e.board) && !seen.has(e.board.id) && seen.add(e.board.id))
+    .sort((a, b) => b.at - a.at);
+}
+/** Покласти дошку в кошик (або оновити запис, якщо вже там). Порожні дошки в кошик не потрапляють. */
+export function putTrash(st, board, at = Date.now()) {
+  st.trash = (st.trash || []).filter((e) => e.board.id !== board.id);
+  if (!isEmptyBoard(board)) st.trash.unshift({ board: { ...board, view: null }, at });
+}
+export const dropTrash = (st, id) => { st.trash = (st.trash || []).filter((e) => e.board.id !== id); };
+
+/** Скільки активних дощок можна мати (безкоштовний тариф). Те саме правило — у базі (board_limit). */
+export const BOARD_LIMIT = 5;
+
+export const emptyBoard = (name = tr('board.new')) => ({ id: uid(), name, t: 0, view: null, cards: [], strokes: [], x: {} });
+export const isEmptyBoard = (b) => !b.cards.length && !b.strokes.length && !(b.x && Array.isArray(b.x.media) && b.x.media.length);
 
 /** Демо-дошка для першого запуску без акаунта. */
 export function seedState() {
   const t = dayKey();
+  const D = tr('demo.cards');
   const C = (x, y, w, h, c, z, text, done) => ({ id: uid(), x, y, w, h, c, z, text, done: !!done, doneAt: done ? t : null });
   const pts = [];
   for (let i = 0; i <= 24; i++) {
@@ -122,13 +150,13 @@ export function seedState() {
   const head = (s) => { const c = Math.cos(s), n = Math.sin(s); return [r1(e[0] - 16 * (ux * c - uy * n)), r1(e[1] - 16 * (ux * n + uy * c))]; };
   return normState({
     current: 'demo', log: { [t]: 1 }, pristine: true, mt: 0,
-    boards: [{ id: 'demo', name: 'Мої плани', t: 0, view: null, cards: [
-      C(0, 0, 288, 240, 'k', 2, '# Привіт!\nЦя картка підтримує **markdown**.\n\n- [x] Двічі клацніть, щоб редагувати\n- [ ] Потягніть за кут, щоб змінити розмір\n- [ ] Клавіші 1, 2, 3 — інструменти\n\n*Це приклад дошки — змініть або видаліть.*'),
-      C(336, 0, 264, 264, 'y', 3, '## Поїздка в Карпати\n- [x] Забронювати хатинку\n- [ ] Квитки на потяг\n- [ ] Термос і ліхтарик\n- [ ] Маршрут на Говерлу\n---\nВиїзд у **п’ятницю ввечері**'),
-      C(0, 288, 288, 192, 'b', 4, '### Домашній кабінет\n- Лампа з теплим світлом\n- Полиця для книжок\n- Рослина біля вікна\n---\nБюджет: **до 6 000 грн**'),
-      C(672, 24, 168, 96, 'v', 1, '### Сюрприз\nЦя картка схована під іншою'),
-      C(648, 0, 240, 168, 'p', 5, '### Свічки\n1. Віск і ґноти\n2. Олії: кедр, лаванда\n3. Тест горіння — `4 год`'),
-      C(336, 312, 264, 144, 'g', 6, '### Ранкова пробіжка\n- [x] 5 км\n- [x] Розтяжка', true),
+    boards: [{ id: 'demo', name: tr('demo.name'), t: 0, view: null, cards: [
+      C(0, 0, 288, 240, 'k', 2, D[0]),
+      C(336, 0, 264, 264, 'y', 3, D[1]),
+      C(0, 288, 288, 192, 'b', 4, D[2]),
+      C(672, 24, 168, 96, 'v', 1, D[3]),
+      C(648, 0, 240, 168, 'p', 5, D[4]),
+      C(336, 312, 264, 144, 'g', 6, D[5], true),
     ], strokes: [{ id: uid(), c: 'o', w: 4, pts }, { id: uid(), c: 'o', w: 4, pts: [head(0.5), e, head(-0.5)] }] }],
   });
 }
@@ -144,7 +172,7 @@ export function inl(s) {
 }
 
 export function md(t) {
-  if (!t.trim()) return '<p class="ph">Порожня картка — двічі клацніть, щоб писати</p>';
+  if (!t.trim()) return `<p class="ph">${esc(tr('card.empty'))}</p>`;
   return t.split('\n').map((l, i) => {
     let m;
     if ((m = l.match(/^(#{1,3})\s+(.*)/))) return `<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`;
@@ -194,19 +222,28 @@ const sameContent = (a, b) => JSON.stringify([a.cards, a.strokes, a.x]) === JSON
  * Перенесення локальних (гостьових) дошок в акаунт. Нічого не губиться:
  * однакові дошки не дублюються, різні з однаковим id отримують новий id.
  */
-export function mergeGuestBoards(accountBoards, guestBoards, now = Date.now()) {
+export function mergeGuestBoards(accountBoards, guestBoards, now = Date.now(), limit = Infinity) {
   const out = accountBoards.slice();
   const added = [], idMap = {};
+  let skipped = 0;
   for (const g of guestBoards) {
     if (isEmptyBoard(g)) continue;
     const same = out.find((b) => b.id === g.id);
     if (same && sameContent(same, g)) { idMap[g.id] = same.id; continue; }
+    if (out.length >= limit) { skipped++; continue; }
     const nb = { ...g, id: same || out.some((b) => b.id === g.id) ? uid() : g.id, t: now };
     out.push(nb);
     added.push(nb.id);
     idMap[g.id] = nb.id;
   }
-  return { boards: out, added, idMap };
+  return { boards: out, added, idMap, skipped };
+}
+
+/** Напрям рівної лінії (Shift): найближчий з 8 — горизонталь, вертикаль або діагональ. Одиничний вектор. */
+export function lineDir(dx, dy) {
+  const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+  const r = (n) => (Math.abs(n) < 1e-9 ? 0 : n);
+  return [r(Math.cos(a)), r(Math.sin(a))];
 }
 
 export function pathD(p) {
@@ -231,6 +268,14 @@ export function bounds(b) {
   const add = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
   b.cards.forEach((c) => { add(c.x, c.y); add(c.x + c.w, c.y + c.h); });
   b.strokes.forEach((s) => s.pts.forEach((p) => add(p[0], p[1])));
+  const x = b.x || {};
+  if (Array.isArray(x.media)) x.media.forEach((m) => {
+    if (!Number.isFinite(+m.x) || !Number.isFinite(+m.w)) return;
+    // Повернута картинка займає більший прямокутник: беремо описане коло (просто й з запасом).
+    const r = +m.r ? Math.hypot(+m.w, +m.h) / 2 : 0, cx = +m.x + +m.w / 2, cy = +m.y + +m.h / 2;
+    if (r) { add(cx - r, cy - r); add(cx + r, cy + r); } else { add(+m.x, +m.y); add(+m.x + +m.w, +m.y + +m.h); }
+  });
+  if (Array.isArray(x.links)) x.links.forEach((l) => Array.isArray(l.pts) && l.pts.forEach((p) => Number.isFinite(+p[0]) && add(+p[0], +p[1])));
   return x0 > x1 ? null : { x0, y0, x1, y1 };
 }
 

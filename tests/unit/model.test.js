@@ -91,3 +91,14 @@ describe('перенесення гостьових дошок', () => {
     expect(new Set(boards.map((b) => b.id)).size).toBe(3);
   });
 });
+
+import { lineDir } from '../../src/app/model.js';
+describe('рівна лінія (Shift)', () => {
+  it('напрям — найближчий з 8', () => {
+    expect(lineDir(10, 1)).toEqual([1, 0]);
+    expect(lineDir(-10, 2)).toEqual([-1, 0]);
+    expect(lineDir(1, -9)).toEqual([0, -1]);
+    const [x, y] = lineDir(10, 8);
+    expect(x).toBeCloseTo(Math.SQRT1_2); expect(y).toBeCloseTo(Math.SQRT1_2);
+  });
+});

@@ -1,8 +1,9 @@
 // Редактор полотна: картки, маркер, гумка, дошки, історія, графік. Має API для плагінів (бета-фіч).
 import {
-  GRID, COLORS, PENS, CNAME, uid, clamp, r1, dayKey, esc, md, toggleTodoLine, autoDone, setDone,
-  pathD, dseg, fitView, emptyBoard, boardData,
+  GRID, COLORS, PENS, cname, uid, clamp, r1, dayKey, esc, md, toggleTodoLine, autoDone, setDone,
+  pathD, lineDir, dseg, fitView, emptyBoard, boardData, isEmptyBoard, BOARD_LIMIT, TRASH_DAYS, trashUntil, putTrash, dropTrash,
 } from './model.js';
+import { t } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
@@ -14,7 +15,7 @@ const CORE_TOOLS = ['select', 'card', 'marker', 'eraser'];
 export function createEditor({ onChange, onPersist, onIdle }) {
   const stage = $('#stage'), world = $('#world'), cardsEl = $('#cards'), ink = $('#ink'), marks = $('#marks'), ghost = $('#ghost');
   let S = null;
-  let tool = 'select', sel = null, editing = null, g = null, space = false, last = {}, toastT = 0, autoFit = false, delArm = null;
+  let tool = 'select', sel = null, editing = null, g = null, space = false, last = {}, toastT = 0, autoFit = false, delArm = null, trashView = false;
   const ptrs = new Map(), hist = {}, handlers = {}, extraTools = [];
 
   // ─── Події для плагінів ────────────────────────────────────────────────
@@ -24,7 +25,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   const B = () => S.boards.find((b) => b.id === S.current) || S.boards[0];
   const findCard = (id) => B().cards.find((c) => c.id === id);
   const cardEl = (id) => cardsEl.querySelector('[data-id="' + id + '"]');
-  const maxZ = () => B().cards.reduce((m, c) => Math.max(m, c.z), 0);
+  // Медіа (бета) ділять з картками спільний порядок шарів.
+  const maxZ = () => B().cards.reduce((m, c) => Math.max(m, c.z), ((B().x && B().x.media) || []).reduce((m, o) => Math.max(m, +o.z || 0), 0));
   const snapN = (n) => (S.prefs.snap ? Math.round(n / GRID) * GRID : Math.round(n));
 
   function toast(s) {
@@ -57,7 +59,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     if (sel && !findCard(sel)) sel = null;
     render(); dirty();
   }
-  function undo() { const h = H(); if (!h.u.length) return toast('Нічого скасовувати'); commitEdit(); h.r.push(snapB()); restore(h.u.pop()); }
+  function undo() { const h = H(); if (!h.u.length) return toast(t('nothing.undo')); commitEdit(); h.r.push(snapB()); restore(h.u.pop()); }
   function redo() { const h = H(); if (!h.r.length) return; commitEdit(); h.u.push(snapB()); restore(h.r.pop()); }
 
   // ─── Рендер ────────────────────────────────────────────────────────────
@@ -74,21 +76,21 @@ export function createEditor({ onChange, onPersist, onIdle }) {
         const o = s[j];
         if (o.x <= c.x && o.y <= c.y && o.x + o.w >= c.x + c.w && o.y + o.h >= c.y + c.h) {
           const k = (cnt[o.id] = (cnt[o.id] || 0) + 1);
-          h += `<button class="peek c-${c.c}" data-id="${c.id}" style="left:${o.x + 14 + (k - 1) * 32}px;top:${o.y - 12}px;z-index:${o.z}" title="Під карткою схована інша — натисніть, щоб підняти" aria-label="Показати сховану картку"></button>`;
+          h += `<button class="peek c-${c.c}" data-id="${c.id}" style="left:${o.x + 14 + (k - 1) * 32}px;top:${o.y - 12}px;z-index:${o.z}" title="${t('peek')}" aria-label="${t('peek.a')}"></button>`;
           break;
         }
       }
     });
     marks.innerHTML = h;
   }
-  function updEmpty() { const b = B(); $('#empty').hidden = !!(b.cards.length || b.strokes.length); }
+  function updEmpty() { $('#empty').hidden = !isEmptyBoard(B()); }
   function render() {
     commitEdit();
     const b = B();
     cardsEl.innerHTML = b.cards.map(cardHTML).join('');
     renderInk(); renderHidden(); updEmpty();
     $('#bname').textContent = b.name;
-    document.title = b.name + ' — Ескіз';
+    document.title = b.name + ' — ' + t('brand');
     applyView();
     updSw();
     emit('render');
@@ -122,6 +124,16 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   }
   const zoomBy = (f) => zoomAt(innerWidth / 2, innerHeight / 2, B().view.z * f);
   function fit() { B().view = calcFit(B()); applyView(); persist(); }
+  /** Плавно зсунути вигляд на (dx, dy) пікселів екрана. */
+  function panBy(dx, dy) {
+    const v = B().view, x0 = v.x, y0 = v.y, t0 = performance.now(), D = 280;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3), cur = B().view;
+      cur.x = x0 + dx * e; cur.y = y0 + dy * e; applyView();
+      if (k < 1) requestAnimationFrame(step); else persist();
+    };
+    requestAnimationFrame(step);
+  }
   function centerOn(c) {
     const v = B().view, z = Math.max(v.z, 0.8);
     B().view = { z, x: innerWidth / 2 - (c.x + c.w / 2) * z, y: innerHeight / 2 - (c.y + c.h / 2) * z };
@@ -167,8 +179,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     el.classList.add('editing');
     el.querySelector('.md').hidden = true;
     const ta = document.createElement('textarea');
-    ta.className = 'ed'; ta.value = c.text; ta.spellcheck = true; ta.setAttribute('aria-label', 'Текст картки');
-    ta.placeholder = 'Пишіть тут…\n# заголовок, - [ ] справа, --- розділювач';
+    ta.className = 'ed'; ta.value = c.text; ta.spellcheck = true; ta.setAttribute('aria-label', t('card.text'));
+    ta.placeholder = t('card.ph');
     el.appendChild(ta);
     ta.focus();
     ta.setSelectionRange(ta.value.length, ta.value.length);
@@ -230,13 +242,13 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     B().cards = B().cards.filter((x) => x !== c);
     emit('cardDeleted', c.id);
     sel = null; render(); dirty();
-    toast('Картку видалено · Ctrl+Z — повернути');
+    toast(t('card.deleted'));
   }
   function toggleTodo(c, i) {
     c.text = toggleTodoLine(c.text, i);
     const was = c.done;
     autoDone(S, c);
-    if (!was && c.done) toast('Картку завершено');
+    if (!was && c.done) toast(t('card.done'));
   }
 
   // ─── Інструменти ───────────────────────────────────────────────────────
@@ -255,9 +267,9 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     const pw = $('#pw');
     pw.hidden = tool !== 'marker';
     pw.firstChild.style.width = pw.firstChild.style.height = S.prefs.pw + 4 + 'px';
-    $('#sws').title = tool === 'marker' ? 'Колір маркера' : 'Колір нових карток';
+    $('#sws').title = tool === 'marker' ? t('marker.color') : t('card.color');
   }
-  const swHTML = COLORS.map((c) => `<button class="sw" data-c="${c}" title="${CNAME[c]}" aria-label="${CNAME[c]}"><i class="c-${c}"></i></button>`).join('');
+  const swHTML = COLORS.map((c) => `<button class="sw" data-c="${c}" title="${cname(c)}" aria-label="${cname(c)}"><i class="c-${c}"></i></button>`).join('');
   $('#sws').innerHTML = swHTML;
   $('#csw').innerHTML = swHTML;
 
@@ -337,7 +349,23 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     if (g.type === 'pan') { v.x = g.vx + e.clientX - g.sx; v.y = g.vy + e.clientY - g.sy; applyView(); return; }
     const [wx, wy] = toWorld(e.clientX, e.clientY);
     if (g.type === 'stroke') {
-      const p = g.s.pts, l = p[p.length - 1];
+      const p = g.s.pts;
+      // Shift — рівна лінія: напрям (горизонталь, вертикаль чи діагональ) береться з перших пікселів руху
+      // від точки, де затиснули Shift. Відпустили Shift — лінія фіксується, далі малюється вільно.
+      if (e.shiftKey) {
+        if (!g.st) g.st = { base: p.length, a: p[p.length - 1], dir: null };
+        const st = g.st, dx = wx - st.a[0], dy = wy - st.a[1];
+        if (!st.dir) {
+          if (Math.hypot(dx, dy) * v.z < 8) return;
+          st.dir = lineDir(dx, dy);
+        }
+        const len = dx * st.dir[0] + dy * st.dir[1];
+        p.length = st.base;
+        p.push([r1(st.a[0] + st.dir[0] * len), r1(st.a[1] + st.dir[1] * len)]);
+        g.el.setAttribute('d', pathD(p)); return;
+      }
+      g.st = null;
+      const l = p[p.length - 1];
       if (Math.hypot(wx - l[0], wy - l[1]) * v.z < 1.5) return;
       if (p.length < 5000) p.push([r1(wx), r1(wy)]);
       g.el.setAttribute('d', pathD(p)); return;
@@ -367,8 +395,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     stage.classList.remove('panning');
     if (t === 'plugin') { const [wx, wy] = toWorld(e.clientX, e.clientY); emit('toolUp', { e, wx, wy }); }
     if (t === 'pan') persist();
-    if (t === 'stroke') { const p = g.s.pts; if (p.length === 1) p.push([p[0][0] + 0.1, p[0][1]]); dirty(); }
-    if (t === 'erase' && g.hit) dirty();
+    if (t === 'stroke') { const p = g.s.pts; if (p.length === 1) p.push([p[0][0] + 0.1, p[0][1]]); dirty(); g = null; emit('ink'); }
+    else if (t === 'erase' && g.hit) { dirty(); g = null; emit('ink'); }
     if (t === 'create') {
       ghost.hidden = true;
       const r = g.r && g.r.w >= GRID * 2 && g.r.h >= GRID * 2 ? g.r : { x: g.x0, y: g.y0, w: 264, h: 192 };
@@ -421,7 +449,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     else if (c === 'Enter' && sel) { e.preventDefault(); startEdit(findCard(sel)); }
   });
   addEventListener('keyup', (e) => { if (e.code === 'Space') { space = false; stage.classList.remove('space'); } });
-  function toggleSnap() { S.prefs.snap = !S.prefs.snap; applyView(); dirty([]); toast(S.prefs.snap ? 'Прив’язка до сітки увімкнена' : 'Прив’язка до сітки вимкнена'); }
+  function toggleSnap() { S.prefs.snap = !S.prefs.snap; applyView(); dirty([]); toast(S.prefs.snap ? t('snap.on') : t('snap.off')); }
 
   // ─── Панелі ────────────────────────────────────────────────────────────
   function hidePops() { document.querySelectorAll('.pop').forEach((p) => (p.hidden = true)); }
@@ -437,7 +465,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   $('#gbtn').onclick = toggleSnap;
   $('#cbtn').onclick = () => toggle('#chart', chart);
   $('#hbtn').onclick = () => toggle('#help');
-  $('#bbtn').onclick = () => toggle('#bmenu', boardsMenu);
+  $('#bbtn').onclick = () => toggle('#bmenu', () => { trashView = false; delArm = null; boardsMenu(); });
   $('#undo').onclick = undo;
   $('#redo').onclick = redo;
   $('#zi').onclick = () => zoomBy(1.2);
@@ -458,7 +486,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   });
   $('#cadd').onclick = () => { const a = $('#addm'), open = a.hidden; hidePops(); a.hidden = !open; ctx(); };
   $('#addm').addEventListener('click', (e) => { const b = e.target.closest('[data-ins]'); if (b) insert(b.dataset.ins); });
-  $('#cdone').onclick = () => { const c = findCard(sel); if (!c) return; checkpoint(); setDone(S, c, !c.done); render(); dirty(); if (c.done) toast('Картку завершено'); };
+  $('#cdone').onclick = () => { const c = findCard(sel); if (!c) return; checkpoint(); setDone(S, c, !c.done); render(); dirty(); if (c.done) toast(t('card.done')); };
   $('#cdup').onclick = dup;
   $('#cdel').onclick = del;
 
@@ -466,14 +494,33 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     const days = [];
     for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
     const vals = days.map((d) => S.log[dayKey(d)] || 0), max = Math.max(1, ...vals), tot = vals.reduce((a, b) => a + b, 0);
-    const N = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-    $('#chart').innerHTML = `<div class="ch-h"><b>${tot}</b><span>завершено карток за 7 днів</span></div><div class="bars">${vals.map((v, i) => `<div class="bc${i === 6 ? ' today' : ''}"><span class="bv">${v || ''}</span><div class="bt"><i style="height:${(v / max) * 100}%"></i></div><span class="bd">${i === 6 ? 'Сьог.' : N[days[i].getDay()]}</span></div>`).join('')}</div><p class="ch-n">Картка завершена, коли відмічені всі справи або натиснуто «Готово».</p>`;
+    const N = t('days');
+    $('#chart').innerHTML = `<div class="ch-h"><b>${tot}</b><span>${t('chart.total')}</span></div><div class="bars">${vals.map((v, i) => `<div class="bc${i === 6 ? ' today' : ''}"><span class="bv">${v || ''}</span><div class="bt"><i style="height:${(v / max) * 100}%"></i></div><span class="bd">${i === 6 ? t('chart.today') : N[days[i].getDay()]}</span></div>`).join('')}</div><p class="ch-n">${t('chart.note')}</p>`;
   }
 
   // ─── Дошки ─────────────────────────────────────────────────────────────
+  const RESTORE = '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>';
+  const BACK = '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>';
+  /** Кошик: видалені дошки, які ще можна відновити. */
+  function trashMenu() {
+    const now = Date.now(), list = (S.trash || []).filter((e) => trashUntil(e) > now);
+    const lang = document.documentElement.lang || 'uk';
+    const when = (e) => new Date(trashUntil(e)).toLocaleDateString(lang, { day: 'numeric', month: 'short' });
+    $('#bmenu').innerHTML = `<button class="bback" data-act="back">${BACK} ${t('trash.title')}</button>`
+      + `<p class="thint">${t('trash.hint', { n: TRASH_DAYS })}</p>`
+      + (list.length ? list.map((e) => `<div class="bi ti" data-id="${e.board.id}"><span class="bn"><b>${esc(e.board.name)}</b><small>${t('trash.until', { d: when(e) })}</small></span>`
+        + `<button class="tb" data-act="restore" title="${t('trash.restore')}" aria-label="${t('trash.restore')}">${RESTORE}</button>`
+        + (delArm === e.board.id ? `<button class="tb warn" data-act="purge">${t('trash.purge.q')}</button>` : `<button class="tb" data-act="purge" title="${t('trash.purge')}" aria-label="${t('trash.purge')}">${TRASH}</button>`)
+        + '</div>').join('') : `<p class="tempty">${t('trash.empty')}</p>`);
+  }
   function boardsMenu(renId) {
     const m = $('#bmenu');
-    m.innerHTML = S.boards.map((b) => `<div class="bi${b.id === S.current ? ' on' : ''}" data-id="${b.id}">${b.id === renId ? `<input value="${esc(b.name)}" maxlength="120" aria-label="Назва дошки">` : `<button class="bn" data-act="open">${esc(b.name)}</button><button class="tb" data-act="ren" title="Перейменувати" aria-label="Перейменувати">${PEN}</button>${S.boards.length > 1 ? (delArm === b.id ? '<button class="tb warn" data-act="del">Видалити?</button>' : `<button class="tb" data-act="del" title="Видалити" aria-label="Видалити дошку">${TRASH}</button>`) : ''}`}</div>`).join('') + `<button class="bnew" data-act="new">${PLUS} Нова дошка</button>`;
+    if (trashView && !renId) return trashMenu();
+    trashView = false;
+    m.innerHTML = S.boards.map((b) => `<div class="bi${b.id === S.current ? ' on' : ''}" data-id="${b.id}">${b.id === renId ? `<input value="${esc(b.name)}" maxlength="120" aria-label="${t('board.name')}">` : `<button class="bn" data-act="open">${esc(b.name)}</button><button class="tb" data-act="ren" title="${t('board.rename')}" aria-label="${t('board.rename')}">${PEN}</button>${S.boards.length > 1 ? (delArm === b.id ? `<button class="tb warn" data-act="del">${t('board.del.q')}</button>` : `<button class="tb" data-act="del" title="${t('del')}" aria-label="${t('board.del')}">${TRASH}</button>`) : ''}`}</div>`).join('') + (S.boards.length >= BOARD_LIMIT
+      ? `<button class="bnew full" data-act="new" aria-disabled="true">${t('board.limit.btn', { n: BOARD_LIMIT })}<span class="bcount">${S.boards.length}/${BOARD_LIMIT}</span></button>`
+      : `<button class="bnew" data-act="new">${PLUS} ${t('board.new')}<span class="bcount">${S.boards.length}/${BOARD_LIMIT}</span></button>`)
+      + ((S.trash || []).length ? `<button class="btrash" data-act="trash">${TRASH} ${t('trash.title')}<span class="bcount">${S.trash.length}</span></button>` : '');
     const inp = m.querySelector('input');
     if (inp) {
       inp.focus(); inp.select();
@@ -489,34 +536,60 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     }
   }
   function openBoard(id) { commitEdit(); sel = null; S.current = id; render(); persist(); }
-  function createBoard({ name = 'Дошка ' + (S.boards.length + 1), cards = [], strokes = [], x = {} } = {}) {
+  const canCreateBoard = () => S.boards.length < BOARD_LIMIT;
+  function createBoard({ name = t('board.n', { n: S.boards.length + 1 }), cards = [], strokes = [], x = {} } = {}) {
+    if (!canCreateBoard()) { toast(t('board.limit.msg', { n: BOARD_LIMIT })); return null; }
     const nb = { ...emptyBoard(name), cards, strokes, x };
     S.boards.push(nb);
     dirty([nb.id]); openBoard(nb.id);
     return nb;
   }
   function deleteBoard(id) {
+    const gone = S.boards.find((x) => x.id === id), now = Date.now();
+    if (gone) putTrash(S, gone, now); // 30 днів у кошику — можна відновити
     S.boards = S.boards.filter((x) => x.id !== id);
-    S.tomb[id] = Date.now();
+    S.tomb[id] = now;
     delete hist[id];
     if (S.current === id) openBoard(S.boards[0].id);
     dirty([id]);
-    toast('Дошку видалено');
+    toast(t(gone && (S.trash || []).some((e) => e.board.id === id) ? 'trash.moved' : 'board.deleted'));
+  }
+  function restoreBoard(id) {
+    const e = (S.trash || []).find((x) => x.board.id === id);
+    if (!e) return;
+    if (!canCreateBoard()) { toast(t('board.limit.msg', { n: BOARD_LIMIT })); return false; }
+    dropTrash(S, id);
+    delete S.tomb[id];
+    S.boards.push({ ...e.board, t: Date.now(), view: null });
+    dirty([id]);
+    trashView = false;
+    openBoard(id);
+    toast(t('trash.restored'));
+    return true;
+  }
+  function purgeBoard(id) {
+    dropTrash(S, id);
+    S.tomb[id] = Date.now();
+    dirty([id]);
   }
   $('#bmenu').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const a = b.dataset.act, id = b.closest('.bi') && b.closest('.bi').dataset.id;
-    if (a !== 'del') delArm = null;
-    if (a === 'open') { openBoard(id); hidePops(); }
+    if (a !== 'del' && a !== 'purge') delArm = null;
+    if (a === 'trash') { trashView = true; boardsMenu(); }
+    else if (a === 'back') { trashView = false; boardsMenu(); }
+    else if (a === 'restore') { if (restoreBoard(id)) hidePops(); else boardsMenu(); }
+    else if (a === 'purge') { if (delArm !== id) { delArm = id; boardsMenu(); return; } delArm = null; purgeBoard(id); boardsMenu(); }
+    else if (a === 'open') { openBoard(id); hidePops(); }
     else if (a === 'ren') boardsMenu(id);
     else if (a === 'del') { if (delArm !== id) { delArm = id; boardsMenu(); return; } delArm = null; deleteBoard(id); boardsMenu(); }
-    else if (a === 'new') { hidePops(); if (emit('newBoard')) return; const nb = createBoard(); $('#bmenu').hidden = false; boardsMenu(nb.id); }
+    else if (a === 'new') { if (!canCreateBoard()) { toast(t('board.limit.msg', { n: BOARD_LIMIT })); return; } hidePops(); if (emit('newBoard')) return; const nb = createBoard(); $('#bmenu').hidden = false; boardsMenu(nb.id); }
   });
 
   // ─── Діалоги ───────────────────────────────────────────────────────────
   let dlgResolve = null;
-  function dialog({ title, body = '', buttons = [{ label: 'Закрити', value: null }], onOpen }) {
+  function dialog({ title, body = '', buttons = [{ label: t('close'), value: null }], onOpen }) {
     const d = $('#dlg');
     $('#dlgt').textContent = title;
     $('#dlgb').innerHTML = body;
@@ -551,8 +624,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   function exportJSON() {
     commitEdit();
     const data = { app: 'eskiz', v: 2, exported: new Date().toISOString(), boards: S.boards.map((b) => ({ id: b.id, name: b.name, ...boardData(b) })), log: S.log, prefs: S.prefs, current: S.current };
-    download('eskiz-' + dayKey() + '.json', JSON.stringify(data, null, 1));
-    toast('Резервну копію завантажено');
+    download(t('backup.file') + '-' + dayKey() + '.json', JSON.stringify(data, null, 1));
+    toast(t('backup.done'));
   }
   function print() {
     commitEdit(); hidePops();
@@ -569,8 +642,10 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   // ─── Публічне API ──────────────────────────────────────────────────────
   const api = {
     get state() { return S; },
-    board: B, findCard, cardEl, render, toast, dialog, hidePops, dirty, checkpoint, select, openBoard, createBoard,
-    centerOn, setTool, toWorld, fit, on, esc, uid, exportJSON, print,
+    board: B, findCard, cardEl, render, toast, dialog, hidePops, dirty, checkpoint, select, openBoard, createBoard, canCreateBoard,
+    centerOn, panBy, setTool, toWorld, fit, on, emit, esc, uid, exportJSON, print, maxZ, snap: snapN, posCard,
+    /** Поточний користувач (null — гість) і бекенд; встановлює main.js. */
+    user: null, backend: null,
     /** Відкрити меню дошок з полем перейменування. */
     renameBoard(id) { hidePops(); $('#bmenu').hidden = false; boardsMenu(id); },
     get tool() { return tool; },

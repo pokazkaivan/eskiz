@@ -2,9 +2,10 @@
 // Принципи: локальна копія завжди робоча (офлайн), зміни ставляться в чергу (state.pending),
 // сервер приймає лише новіші версії (save_board повертає false, якщо його версія новіша),
 // чужі зміни для дошки, яку ви саме редагуєте, відкладаються до кінця жесту/редагування.
-import { normBoard, normLog, normPrefs, boardData } from './model.js';
+import { normBoard, normLog, normPrefs, boardData, isEmptyBoard, putTrash, dropTrash, trashUntil } from './model.js';
+import { t as tr } from './i18n.js';
 
-export function createSync({ backend, getState, isBusy, onApplied, onStatus, persist }) {
+export function createSync({ backend, getState, isBusy, onApplied, onStatus, persist, onLimit = () => {} }) {
   let user = null, unsub = null, timer = 0, pushing = false, again = false, backoff = 0, retryT = 0;
   let status = 'idle', live = false, lastSettings = '';
   const deferred = new Map();
@@ -13,9 +14,12 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
   const settingsKey = () => JSON.stringify([S().prefs, S().log]);
 
   const pendingSet = () => new Set(S().pending);
+  // Лічильник змін кожної дошки: зміна, зроблена поки попередня версія летить на сервер,
+  // не має загубитися, коли відповідь прийде (тоді дошка лишається в черзі).
+  const gen = new Map();
   function addPending(ids) {
     const p = pendingSet();
-    ids.forEach((id) => p.add(id));
+    ids.forEach((id) => { p.add(id); gen.set(id, (gen.get(id) || 0) + 1); });
     S().pending = [...p];
   }
   function dropPending(id) { S().pending = S().pending.filter((x) => x !== id); }
@@ -46,17 +50,31 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
     try {
       const st = S();
       for (const id of [...st.pending]) {
+        const g = gen.get(id);
         const i = st.boards.findIndex((b) => b.id === id);
         const b = st.boards[i];
         let ok;
-        if (b) ok = await backend.saveBoard({ id, name: b.name, position: i, data: boardData(b), ts: b.t || Date.now(), deleted: false });
-        else if (st.tomb[id]) ok = await backend.saveBoard({ id, name: 'deleted', position: 0, data: {}, ts: st.tomb[id], deleted: true });
-        else { dropPending(id); continue; }
+        if (b) {
+          try { ok = await backend.saveBoard({ id, name: b.name, position: i, data: boardData(b), ts: b.t || Date.now(), deleted: false }); }
+          catch (e) {
+            // Ліміт дощок на сервері (наприклад, дві офлайн-сесії створили по дошці): лишаємо дошку локально.
+            if (/board_limit/.test(String(e && (e.message || e.hint) || e))) { dropPending(id); onLimit(b); persist(); continue; }
+            throw e;
+          }
+        }
+        if (!b && st.tomb[id]) {
+          // Вміст видаленої дошки лишається на сервері, поки вона в кошику; «назавжди» — порожні дані.
+          const tr = (st.trash || []).find((e) => e.board.id === id);
+          ok = await backend.saveBoard({ id, name: tr ? tr.board.name : 'deleted', position: 0, data: tr ? boardData(tr.board) : {}, ts: st.tomb[id], deleted: true });
+        }
+        else if (!b) { dropPending(id); continue; }
         if (!ok) {
           // На сервері новіша версія — беремо її.
           const r = await backend.getBoard(id);
           dropPending(id);
           if (r) applyRow(r, true);
+        } else if (gen.get(id) !== g) {
+          again = true; // поки зберігали, дошку змінили — відправимо ще раз
         } else {
           dropPending(id);
           if (!b) delete st.tomb[id];
@@ -91,9 +109,16 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
     const i = st.boards.findIndex((b) => b.id === r.id);
     const l = st.boards[i];
     if (r.deleted) {
+      // Кошик: видалена дошка з вмістом — у кошик (на всіх пристроях), без вмісту — остаточно.
+      if (force || (!(st.tomb[r.id] > r.ts) && !(l && (l.t || 0) > r.ts))) {
+        const nb = normBoard({ id: r.id, name: r.name, ts: r.ts, data: r.data });
+        if (r.deletedAt && !isEmptyBoard(nb) && Date.now() < trashUntil({ at: r.deletedAt })) putTrash(st, nb, r.deletedAt);
+        else dropTrash(st, r.id);
+      }
       if (l && (force || (l.t || 0) <= r.ts)) {
+        st.tomb[r.id] = Math.max(st.tomb[r.id] || 0, r.ts);
         st.boards.splice(i, 1);
-        if (!st.boards.length) st.boards.push(normBoard({ name: 'Дошка 1' }));
+        if (!st.boards.length) st.boards.push(normBoard({ name: tr('board.n', { n: 1 }) }));
         if (st.current === r.id) st.current = st.boards[0].id;
         onApplied([r.id], { removed: true });
         return true;
@@ -105,6 +130,7 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
     const nb = normBoard({ id: r.id, name: r.name, ts: r.ts, data: r.data });
     if (l) { nb.view = l.view; st.boards[i] = nb; } else st.boards.push(nb);
     delete st.tomb[r.id];
+    dropTrash(st, r.id); // відновили на іншому пристрої
     onApplied([r.id], { added: !l });
     return true;
   }
@@ -138,7 +164,7 @@ export function createSync({ backend, getState, isBusy, onApplied, onStatus, per
     // Порядок як на сервері.
     const pos = new Map(rows.map((r) => [r.id, r.position]));
     st.boards.sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : 1e9) - (pos.has(b.id) ? pos.get(b.id) : 1e9));
-    if (!st.boards.length) st.boards.push(normBoard({ name: 'Дошка 1' }));
+    if (!st.boards.length) st.boards.push(normBoard({ name: tr('board.n', { n: 1 }) }));
     if (!st.boards.some((b) => b.id === st.current)) st.current = st.boards[0].id;
     if (settings) applySettings(settings);
     else if (!st.pristine) st.spending = true;
