@@ -174,7 +174,7 @@ if (story) {
       el.style.zIndex = t > 0.5 ? 5 + i : 1 + i;
     });
     board.style.setProperty('--b', clamp((p - 0.3) / 0.25));
-    board.style.setProperty('--ink', clamp((p - 0.74) / 0.18));
+    board.style.setProperty('--draw', clamp((p - 0.74) / 0.18));
     const step = p < 0.28 ? 0 : p < 0.7 ? 1 : 2;
     steps.forEach((li, i) => li.classList.toggle('on', i === step));
   };

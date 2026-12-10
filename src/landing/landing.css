@@ -251,7 +251,7 @@ body.landing{--sec:clamp(80px,10vw,144px);--gap:clamp(16px,2vw,24px);--page:ligh
 .story-board{position:absolute;inset:0;border-radius:26px;border:1px solid var(--line);background:var(--bg);background-image:radial-gradient(circle,var(--dot) 1.1px,transparent 1.4px);background-size:22px 22px;box-shadow:0 30px 80px rgba(0,0,0,.1);opacity:var(--b,1);transform:scale(calc(.96 + var(--b,1) * .04))}
 .story-board .appbar{top:12px;left:12px}
 .story-board .ink{z-index:20}
-.story-board .sdraw{stroke-width:4;stroke-dasharray:var(--len,300);stroke-dashoffset:calc(var(--len,300) * (1 - var(--ink,1)))}
+.story-board .sdraw{stroke-width:4;stroke-dasharray:var(--len,300);stroke-dashoffset:calc(var(--len,300) * (1 - var(--draw,1)))}
 .story-scene{position:absolute;left:0;top:0;width:1000px;height:560px;transform-origin:0 0}
 .frag{position:absolute;left:0;top:0;will-change:transform}
 .frag>.raw,.frag>.fcardx{position:absolute;inset:0;border-radius:14px}
