@@ -10,7 +10,9 @@
     "preview": "vite preview --port 4173",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "npm run test && npm run build && npm run e2e"
+    "check": "npm run test && npm run build && npm run e2e",
+    "landing": "node scripts/landing.mjs",
+    "landing:shots": "vite build --mode e2e --outDir dist-e2e && node scripts/landing-shots.mjs"
   },
   "dependencies": {
     "@fontsource/onest": "^5.2.0",
@@ -21,5 +23,7 @@
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
