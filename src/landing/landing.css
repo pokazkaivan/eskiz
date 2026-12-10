@@ -47,7 +47,7 @@ body.landing{--sec:clamp(80px,10vw,144px);--gap:clamp(16px,2vw,24px);--page:ligh
 .chip:hover{border-color:var(--ink)}
 .chip.on{background:var(--ink);color:var(--page);border-color:var(--ink)}
 .scene-wrap{margin:0 auto;max-width:1100px;border-radius:28px;background:var(--bg);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.05);overflow:hidden;position:relative;background-image:radial-gradient(circle,var(--dot) 1.1px,transparent 1.4px);background-size:24px 24px}
-.appbar{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;z-index:12;pointer-events:none}
+.appbar{position:absolute;left:16px;right:16px;top:14px;display:flex;justify-content:space-between;z-index:6000;pointer-events:none}
 .appbar .pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);font-size:14px}
 .appbar .pill .logo{width:28px;height:28px;border-radius:8px}.appbar .pill .logo svg{width:16px;height:16px}
 .appbar .pill>i{width:1px;height:18px;background:var(--line)}
@@ -55,7 +55,7 @@ body.landing{--sec:clamp(80px,10vw,144px);--gap:clamp(16px,2vw,24px);--page:ligh
 .appbar .tools{padding:0 10px;gap:10px}.appbar .tools i{width:18px;height:18px;border-radius:6px;background:var(--hov)}
 .scene{position:relative;width:1000px;height:520px;transform-origin:0 0;text-align:left;transition:opacity .2s}
 .scene.swap{opacity:0}
-.ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10}
+.ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5000} /* маркер завжди поверх карток, як у застосунку */
 .ink path{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .dcard{position:absolute;border-radius:16px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.14),0 10px 26px rgba(0,0,0,.1);cursor:grab;touch-action:none;user-select:none;font-size:15px;line-height:1.45;transition:box-shadow .2s}
 .dcard.drag{cursor:grabbing;box-shadow:0 2px 4px rgba(0,0,0,.14),0 24px 50px rgba(0,0,0,.2)}
@@ -71,7 +71,7 @@ body.landing{--sec:clamp(80px,10vw,144px);--gap:clamp(16px,2vw,24px);--page:ligh
 .dcard.done>*:not(.badge){opacity:.62}
 .badge{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;background:currentColor;display:grid;place-items:center}
 .badge svg{width:14px;height:14px;stroke:var(--cbg);stroke-width:2.6}
-.dbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);z-index:11}
+.dbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);z-index:6000}
 .dbar button{width:40px;height:40px;border:0;border-radius:11px;display:grid;place-items:center;background:none;color:var(--ink);cursor:pointer;transition:background .15s}
 .dbar button:hover{background:var(--hov)}
 .dbar button.on{background:var(--ink);color:var(--bg)}
@@ -212,7 +212,7 @@ body.landing{--sec:clamp(80px,10vw,144px);--gap:clamp(16px,2vw,24px);--page:ligh
 .scene-wrap[data-tool=eraser] .ink path{pointer-events:stroke;stroke-width:4}
 .ink path.gone{transition:opacity .25s;opacity:0}
 .dcard.new{animation:rise .35s cubic-bezier(.2,.7,.2,1)}
-.dhint{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);margin:0;padding:8px 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500;white-space:nowrap;z-index:12;pointer-events:none;box-shadow:var(--sh);transition:opacity .3s}
+.dhint{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);margin:0;padding:8px 14px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500;white-space:nowrap;z-index:6001;pointer-events:none;box-shadow:var(--sh);transition:opacity .3s}
 .dhint::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink)}
 .js .dhint{animation:bob 2.4s ease-in-out infinite 1.6s}
 .dhint.off{opacity:0}
