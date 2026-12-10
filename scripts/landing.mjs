@@ -18,6 +18,10 @@ const ICON = {
   keys: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
   lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  shield: '<path d="M12 3l7 3v6c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
+  noeye: '<path d="M3 12s3.5-6.5 9-6.5S21 12 21 12s-3.5 6.5-9 6.5S3 12 3 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 4l16 16"/>',
+  export: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/>',
 };
 const ic = (k) => `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg></span>`;
 const THEME = {
@@ -62,10 +66,12 @@ const T = {
     ],
     usesH: 'What people lay out on Eskiz',
     uses: [['A trip', 'Route, bookings, a packing list and the budget — side by side instead of in five different notes.'], ['A work project', 'Stages, tasks and call notes. Colours for priorities, the marker for connections.'], ['Studying', 'Notes, topics to review and exam checklists, all on one screen.']],
-    privH: 'Only you can see your boards',
-    privP: 'Every board is tied to your account, and the server itself checks who can open it. No ads, no selling data. Download a backup of all your boards at any time, or delete your account with all its data in two clicks.',
+    privKicker: 'Privacy', privH: 'Only you can see your boards',
+    privP: 'Your boards hold your plans and ideas, so we built Eskiz the way we’d want it for our own notes.',
+    trust: [['shield', 'Only your account opens them', 'Access is checked by the server itself, not just by the app.'], ['globe', 'Stored in the EU', 'Our database runs in Frankfurt and follows the GDPR.'], ['noeye', 'No ads, no trackers', 'We don’t show ads and never sell or share your data.'], ['export', 'Yours to take or delete', 'Download a backup any time, or delete everything in two clicks.']],
+    finalCards: [['k', 'This week', ['Send mockups', 'Team call']], ['p', 'Idea', 'One canvas for everything'], ['b', 'Weekend', ['Book a cabin', 'Train tickets']], ['g', 'Morning run', ['5 km', 'Stretching']]],
     privBtn: 'Privacy Policy', privHref: '/privacy/',
-    bigH: ['Thinking is easier when you ', 'can see it'], bigP: 'Lay out this week on Eskiz — it takes a minute.', bigBtn: 'Create a free account',
+    bigH: ['Thinking is easier when you ', 'can see it'], bigP: 'Lay out this week on Eskiz — it takes a minute, and the first board is already waiting.', bigBtn: 'Create a free account',
     startH: 'Need help getting started?',
     start: [['guest', 'Try without signing up', 'Open a sample board in your browser. Nothing to install.', '/app/#guest'], ['keys', 'Keyboard shortcuts', '1 for a card, 2 for the marker, 3 for the eraser. The ? button lists the rest.', '/app/#guest'], ['lock', 'Privacy & your data', 'What we store, where, and how to export or delete it.', '/privacy/'], ['mail', 'Write to us', 'Questions, bugs or ideas — we read every email.', 'mailto:%VITE_CONTACT_EMAIL%']],
     faqH: 'Questions',
@@ -116,10 +122,12 @@ const T = {
     ],
     usesH: 'Що розкладають на Ескізі',
     uses: [['Поїздку', 'Маршрут, броні, список речей і бюджет — поруч, а не в п’яти різних нотатках.'], ['Робочий проєкт', 'Етапи, задачі й нотатки з дзвінків. Кольори для пріоритетів, маркер для зв’язків.'], ['Навчання', 'Конспекти, теми на повторення й чеклисти до іспиту — на одному екрані.']],
-    privH: 'Ваші дошки бачите лише ви',
-    privP: 'Кожна дошка прив’язана до вашого акаунта, і сам сервер перевіряє, хто може її відкрити. Без реклами й без продажу даних. Резервну копію всіх дощок можна завантажити будь-коли, а акаунт з усіма даними — видалити у два кліки.',
+    privKicker: 'Приватність', privH: 'Ваші дошки бачите лише ви',
+    privP: 'На дошках — ваші плани й думки, тож ми зробили Ескіз таким, яким хотіли б його для власних нотаток.',
+    trust: [['shield', 'Відкриває лише ваш акаунт', 'Доступ перевіряє сам сервер, а не тільки застосунок.'], ['globe', 'Дані зберігаються в ЄС', 'База даних працює у Франкфурті й підпадає під GDPR.'], ['noeye', 'Без реклами й трекерів', 'Ми не показуємо рекламу й не продаємо та не передаємо ваші дані.'], ['export', 'Усе ваше — забрати чи видалити', 'Резервна копія будь-коли, а видалити все можна у два кліки.']],
+    finalCards: [['k', 'Цей тиждень', ['Надіслати макети', 'Дзвінок з командою']], ['p', 'Ідея', 'Одне полотно для всього'], ['b', 'Вихідні', ['Забронювати хатинку', 'Квитки на потяг']], ['g', 'Пробіжка', ['5 км', 'Розтяжка']]],
     privBtn: 'Політика конфіденційності', privHref: '/uk/privacy/',
-    bigH: ['Думати легше, коли ', 'бачиш'], bigP: 'Розкладіть цей тиждень на Ескізі — це займе хвилину.', bigBtn: 'Створити безкоштовний акаунт',
+    bigH: ['Думати легше, коли ', 'бачиш'], bigP: 'Розкладіть цей тиждень на Ескізі — це займе хвилину, а перша дошка вже чекає.', bigBtn: 'Створити безкоштовний акаунт',
     startH: 'З чого почати?',
     start: [['guest', 'Спробувати без реєстрації', 'Відкрийте приклад дошки в браузері. Нічого не треба встановлювати.', '/app/#guest'], ['keys', 'Гарячі клавіші', '1 — картка, 2 — маркер, 3 — гумка. Кнопка «?» покаже решту.', '/app/#guest'], ['lock', 'Приватність і ваші дані', 'Що ми зберігаємо, де, і як усе експортувати чи видалити.', '/uk/privacy/'], ['mail', 'Напишіть нам', 'Питання, помилки чи ідеї — ми читаємо кожен лист.', 'mailto:%VITE_CONTACT_EMAIL%']],
     faqH: 'Питання',
@@ -297,14 +305,22 @@ function page(L) {
 </section>
 
 <section class="band dark" id="privacy">
-  <div class="priv" data-reveal><h2>${L.privH}</h2><p>${L.privP}</p><a class="btn" href="${L.privHref}">${L.privBtn}</a></div>
+  <div class="privgrid">
+    <div class="priv" data-reveal><p class="kicker">${L.privKicker}</p><h2>${L.privH}</h2><p>${L.privP}</p><a class="btn" href="${L.privHref}">${L.privBtn} ${ARROW}</a></div>
+    <ul class="trust" data-reveal="stagger">${L.trust.map(([k, h, p]) => `<li>${ic(k)}<h3>${h}</h3><p>${p}</p></li>`).join('')}</ul>
+  </div>
 </section>
 
 <section class="band final">
-  <h2 data-reveal>${L.bigH[0]}<span class="hl">${L.bigH[1]}<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16 C 60 6, 120 22, 180 12 S 270 8, 296 14"/></svg></span></h2>
-  <p data-reveal>${L.bigP}</p>
-  <div data-reveal><a class="btn pri big" href="/app/#signup">${L.bigBtn}</a></div>
-  <p class="note" data-reveal>${L.note}</p>
+  <div class="fdeco" aria-hidden="true">${L.finalCards.map(([c, h, body], i) => `<article class="fc fc${i} c-${c}${i === 3 ? ' done' : ''}" data-par="${[0.08, -0.06, 0.1, -0.05][i]}">${i === 3 ? '<span class="badge"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>' : ''}<h3>${h}</h3>${Array.isArray(body) ? body.map((t, j) => `<div class="todo${i === 3 || j === 0 ? ' on' : ''}"><i></i><span>${t}</span></div>`).join('') : `<p>${body}</p>`}</article>`).join('')}
+    <svg class="fink" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice"><path d="M262 118 l9 20 22 3 -16 15 4 22 -19 -11 -19 11 4 -22 -16 -15 22 -3z" stroke="#ff5f9e"/></svg>
+  </div>
+  <div class="finner">
+    <h2 data-reveal>${L.bigH[0]}<span class="hl">${L.bigH[1]}<svg viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16 C 60 6, 120 22, 180 12 S 270 8, 296 14"/></svg></span></h2>
+    <p class="fsub" data-reveal>${L.bigP}</p>
+    <div class="cta" data-reveal><span class="cta-wrap"><svg class="cta-arrow" viewBox="0 0 120 70" aria-hidden="true"><path d="M6 10 C 40 2, 70 20, 84 44" stroke="#ff8a3d"/><path d="M70 40 L86 48 L90 30" stroke="#ff8a3d"/></svg><a class="btn pri big" href="/app/#signup">${L.bigBtn}</a></span><a class="btn big" href="/app/#guest">${L.cta2}</a></div>
+    <ul class="fchips" data-reveal="stagger">${L.note.split(' · ').map((t) => `<li>${CHECK}<span>${t}</span></li>`).join('')}</ul>
+  </div>
 </section>
 
 <section class="band" id="start">
