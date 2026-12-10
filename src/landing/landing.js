@@ -69,9 +69,15 @@ addEventListener('keydown', (e) => {
 const local = (e) => { const r = scene.getBoundingClientRect(), k = scale(); return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
 const svgOf = () => $('.ink', scene);
 const NS = 'http://www.w3.org/2000/svg';
+// Гумка «чіпляє» лінію в радіусі 14 одиниць полотна — не треба влучати в 4-піксельний штрих.
+const near = (path, x, y, r) => {
+  const L = path.getTotalLength();
+  for (let s = 0; s <= L; s += 5) { const p = path.getPointAtLength(s); if (Math.hypot(p.x - x, p.y - y) < r) return true; }
+  return false;
+};
 function eraseAt(e) {
-  const el = document.elementFromPoint(e.clientX, e.clientY);
-  if (el && el.tagName === 'path' && el.closest('#scene')) { el.classList.add('gone'); setTimeout(() => el.remove(), 250); }
+  const [x, y] = local(e);
+  $$('.ink path:not(.gone)', scene).forEach((el) => { if (near(el, x, y, 14)) { el.classList.add('gone'); setTimeout(() => el.remove(), 250); } });
 }
 scene.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
@@ -245,6 +251,34 @@ if (!reduce && matchMedia('(pointer: fine)').matches) {
     });
     f.addEventListener('pointerleave', () => { f.classList.remove('tilting'); f.style.setProperty('--rx', '0deg'); f.style.setProperty('--ry', '0deg'); });
   });
+}
+
+// ═════ Фінальний заклик: картки випливають, маркер домальовується, легкий паралакс ═════
+const fin = $('.final');
+if (fin) {
+  const fcs = $$('.fc', fin);
+  new IntersectionObserver(([en], obs) => {
+    if (!en.isIntersecting) return;
+    fin.classList.add('in-view');
+    if (!reduce) $$('.fink path', fin).forEach((p, i) => {
+      const len = Math.ceil(p.getTotalLength()) + 2;
+      p.style.setProperty('--len', len); p.style.setProperty('--dd', 0.6 + i * 0.25 + 's'); p.style.setProperty('--dur', '1s');
+      p.classList.add('draw');
+    });
+    obs.disconnect();
+  }, { threshold: 0.3 }).observe(fin);
+  if (!reduce) {
+    let raf = 0;
+    const par = () => {
+      raf = 0;
+      const r = fin.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      const t = (innerHeight - r.top) / (innerHeight + r.height) - 0.5;
+      fcs.forEach((c) => c.style.setProperty('--py', (t * +c.dataset.par * 900).toFixed(1) + 'px'));
+    };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(par); }, { passive: true });
+    par();
+  }
 }
 
 const nav = $('.nav');

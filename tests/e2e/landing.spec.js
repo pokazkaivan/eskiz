@@ -5,6 +5,8 @@ test('лендінг: зміст, посилання, живі картки, б�
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('/');
+  // Плавна прокрутка сторінки збиває координати миші в тесті — вимикаємо лише тут.
+  await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   await expect(page.locator('h1')).toContainText('на одному полотні');
   await expect(page.locator('a[href="/app/#signup"]').first()).toBeVisible();
   await expect(page.locator('#faq details')).toHaveCount(7);
@@ -21,16 +23,26 @@ test('лендінг: зміст, посилання, живі картки, б�
   // Жива дошка: маркер малює, гумка стирає, інструмент «Картка» додає картку.
   const inkCount = () => page.locator('#scene .ink path').count();
   const n0 = await inkCount();
+  // Стабільні координати: шрифти завантажені, прокрутка без «якоря» й без плавності.
+  await page.addStyleTag({ content: 'html{overflow-anchor:none}' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => document.getElementById('scenewrap').scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(300);
   await page.click('.dbar [data-tool=marker]');
   const r = await page.locator('#scene').boundingBox();
-  await page.mouse.move(r.x + 300, r.y + 470); await page.mouse.down();
-  for (let i = 1; i <= 10; i++) await page.mouse.move(r.x + 300 + i * 20, r.y + 470 - i * 3);
+  const y0 = r.y + r.height * 0.55;
+  await page.mouse.move(r.x + 300, y0); await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(r.x + 300 + i * 20, y0 - i * 3);
   await page.mouse.up();
   expect(await inkCount()).toBe(n0 + 1);
   await page.click('.dbar [data-tool=eraser]');
-  const last = page.locator('#scene .ink path').last();
-  const lb = await last.boundingBox();
-  await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2);
+  // Точка посередині намальованої лінії — у координатах екрана саме зараз.
+  const [mx, my] = await page.evaluate(() => {
+    const path = [...document.querySelectorAll('#scene .ink path')].pop();
+    const pt = path.getPointAtLength(path.getTotalLength() / 2).matrixTransform(path.getScreenCTM());
+    return [pt.x, pt.y];
+  });
+  await page.mouse.click(mx, my);
   await expect.poll(inkCount).toBe(n0);
   const cards0 = await page.locator('#scene .dcard').count();
   await page.click('.dbar [data-tool=card]');
