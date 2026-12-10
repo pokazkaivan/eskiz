@@ -41,6 +41,8 @@ applyTheme();
     onPersist: persist,
     onIdle: () => sync && sync.resume(),
   });
+  editor.backend = backend;
+  const setUser = (u) => { editor.user = u; editor.emit('user', u); };
   for (const p of plugins) { try { p.setup(editor); } catch (e) { console.error('Плагін', p.id, e); } }
 
   function setStatus(s) {
@@ -68,6 +70,7 @@ applyTheme();
     session = { user: null, key: 'guest', S: had || seedState() };
     if (auth) auth.hide();
     setFlag('guest', '1');
+    setUser(null);
     editor.load(session.S, { fitNow: !had });
     setStatus(backend ? 'local' : 'nocloud');
     renderAvatar();
@@ -91,6 +94,7 @@ applyTheme();
     if (backend.setLang && u.lang !== currentLang()) backend.setLang(currentLang()).catch(() => {});
     const key = keyFor(u), had = loadLocal(key);
     session = { user: u, key, S: had || seedState() };
+    setUser(u);
     editor.load(session.S, { fitNow: !had });
     renderAvatar();
     sync = createSync({
@@ -297,7 +301,7 @@ applyTheme();
     await leave();
     if (!unsynced) removeLocal(key);
     session = { user: null, key: null, S: null };
-    editor.unload();
+    editor.unload(); setUser(null);
     try { await backend.signOut(); } catch { /* сесія все одно локально скинута */ }
     showLogin('signin');
   }
@@ -317,7 +321,7 @@ applyTheme();
       await backend.deleteAccount();
       removeLocal(key);
       session = { user: null, key: null, S: null };
-      editor.unload();
+      editor.unload(); setUser(null);
       showLogin('signin', t('delacc.done'));
     } catch (ex) {
       editor.dialog({ title: t('delacc.fail'), body: `<p>${esc(backend.humanError(ex))}</p>` });

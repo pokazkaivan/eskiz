@@ -80,3 +80,4 @@ test('малюнок поверх карток, малювати можна по
   await page.locator('.card', { hasText: 'Картка під малюнком' }).click();
   await expect(page.locator('.card.sel')).toHaveCount(1);
 });
+

@@ -134,7 +134,7 @@ export const dropTrash = (st, id) => { st.trash = (st.trash || []).filter((e) =>
 export const BOARD_LIMIT = 5;
 
 export const emptyBoard = (name = tr('board.new')) => ({ id: uid(), name, t: 0, view: null, cards: [], strokes: [], x: {} });
-export const isEmptyBoard = (b) => !b.cards.length && !b.strokes.length;
+export const isEmptyBoard = (b) => !b.cards.length && !b.strokes.length && !(b.x && Array.isArray(b.x.media) && b.x.media.length);
 
 /** Демо-дошка для першого запуску без акаунта. */
 export function seedState() {
@@ -268,6 +268,14 @@ export function bounds(b) {
   const add = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
   b.cards.forEach((c) => { add(c.x, c.y); add(c.x + c.w, c.y + c.h); });
   b.strokes.forEach((s) => s.pts.forEach((p) => add(p[0], p[1])));
+  const x = b.x || {};
+  if (Array.isArray(x.media)) x.media.forEach((m) => {
+    if (!Number.isFinite(+m.x) || !Number.isFinite(+m.w)) return;
+    // Повернута картинка займає більший прямокутник: беремо описане коло (просто й з запасом).
+    const r = +m.r ? Math.hypot(+m.w, +m.h) / 2 : 0, cx = +m.x + +m.w / 2, cy = +m.y + +m.h / 2;
+    if (r) { add(cx - r, cy - r); add(cx + r, cy + r); } else { add(+m.x, +m.y); add(+m.x + +m.w, +m.y + +m.h); }
+  });
+  if (Array.isArray(x.links)) x.links.forEach((l) => Array.isArray(l.pts) && l.pts.forEach((p) => Number.isFinite(+p[0]) && add(+p[0], +p[1])));
   return x0 > x1 ? null : { x0, y0, x1, y1 };
 }
 

@@ -1,7 +1,7 @@
 // Редактор полотна: картки, маркер, гумка, дошки, історія, графік. Має API для плагінів (бета-фіч).
 import {
   GRID, COLORS, PENS, cname, uid, clamp, r1, dayKey, esc, md, toggleTodoLine, autoDone, setDone,
-  pathD, lineDir, dseg, fitView, emptyBoard, boardData, BOARD_LIMIT, TRASH_DAYS, trashUntil, putTrash, dropTrash,
+  pathD, lineDir, dseg, fitView, emptyBoard, boardData, isEmptyBoard, BOARD_LIMIT, TRASH_DAYS, trashUntil, putTrash, dropTrash,
 } from './model.js';
 import { t } from './i18n.js';
 
@@ -25,7 +25,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   const B = () => S.boards.find((b) => b.id === S.current) || S.boards[0];
   const findCard = (id) => B().cards.find((c) => c.id === id);
   const cardEl = (id) => cardsEl.querySelector('[data-id="' + id + '"]');
-  const maxZ = () => B().cards.reduce((m, c) => Math.max(m, c.z), 0);
+  // Медіа (бета) ділять з картками спільний порядок шарів.
+  const maxZ = () => B().cards.reduce((m, c) => Math.max(m, c.z), ((B().x && B().x.media) || []).reduce((m, o) => Math.max(m, +o.z || 0), 0));
   const snapN = (n) => (S.prefs.snap ? Math.round(n / GRID) * GRID : Math.round(n));
 
   function toast(s) {
@@ -82,7 +83,7 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     });
     marks.innerHTML = h;
   }
-  function updEmpty() { const b = B(); $('#empty').hidden = !!(b.cards.length || b.strokes.length); }
+  function updEmpty() { $('#empty').hidden = !isEmptyBoard(B()); }
   function render() {
     commitEdit();
     const b = B();
@@ -123,6 +124,16 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   }
   const zoomBy = (f) => zoomAt(innerWidth / 2, innerHeight / 2, B().view.z * f);
   function fit() { B().view = calcFit(B()); applyView(); persist(); }
+  /** Плавно зсунути вигляд на (dx, dy) пікселів екрана. */
+  function panBy(dx, dy) {
+    const v = B().view, x0 = v.x, y0 = v.y, t0 = performance.now(), D = 280;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3), cur = B().view;
+      cur.x = x0 + dx * e; cur.y = y0 + dy * e; applyView();
+      if (k < 1) requestAnimationFrame(step); else persist();
+    };
+    requestAnimationFrame(step);
+  }
   function centerOn(c) {
     const v = B().view, z = Math.max(v.z, 0.8);
     B().view = { z, x: innerWidth / 2 - (c.x + c.w / 2) * z, y: innerHeight / 2 - (c.y + c.h / 2) * z };
@@ -384,8 +395,8 @@ export function createEditor({ onChange, onPersist, onIdle }) {
     stage.classList.remove('panning');
     if (t === 'plugin') { const [wx, wy] = toWorld(e.clientX, e.clientY); emit('toolUp', { e, wx, wy }); }
     if (t === 'pan') persist();
-    if (t === 'stroke') { const p = g.s.pts; if (p.length === 1) p.push([p[0][0] + 0.1, p[0][1]]); dirty(); }
-    if (t === 'erase' && g.hit) dirty();
+    if (t === 'stroke') { const p = g.s.pts; if (p.length === 1) p.push([p[0][0] + 0.1, p[0][1]]); dirty(); g = null; emit('ink'); }
+    else if (t === 'erase' && g.hit) { dirty(); g = null; emit('ink'); }
     if (t === 'create') {
       ghost.hidden = true;
       const r = g.r && g.r.w >= GRID * 2 && g.r.h >= GRID * 2 ? g.r : { x: g.x0, y: g.y0, w: 264, h: 192 };
@@ -632,7 +643,9 @@ export function createEditor({ onChange, onPersist, onIdle }) {
   const api = {
     get state() { return S; },
     board: B, findCard, cardEl, render, toast, dialog, hidePops, dirty, checkpoint, select, openBoard, createBoard, canCreateBoard,
-    centerOn, setTool, toWorld, fit, on, esc, uid, exportJSON, print,
+    centerOn, panBy, setTool, toWorld, fit, on, emit, esc, uid, exportJSON, print, maxZ, snap: snapN, posCard,
+    /** Поточний користувач (null — гість) і бекенд; встановлює main.js. */
+    user: null, backend: null,
     /** Відкрити меню дошок з полем перейменування. */
     renameBoard(id) { hidePops(); $('#bmenu').hidden = false; boardsMenu(id); },
     get tool() { return tool; },
