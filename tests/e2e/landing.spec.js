@@ -9,6 +9,7 @@ test('лендінг: зміст, посилання, живі картки, б�
   await expect(page.locator('a[href="/app/#signup"]').first()).toBeVisible();
   await expect(page.locator('#faq details')).toHaveCount(7);
   const card = page.locator('.dcard').first();
+  await card.scrollIntoViewIfNeeded();
   const before = await card.boundingBox();
   await page.mouse.move(before.x + 60, before.y + 20);
   await page.mouse.down();
@@ -16,6 +17,20 @@ test('лендінг: зміст, посилання, живі картки, б�
   await page.mouse.up();
   const after = await card.boundingBox();
   expect(after.x - before.x).toBeGreaterThan(60);
+  // Перемикач сценаріїв демо-дошки.
+  await page.locator('.chip[data-scene=trip]').click();
+  await expect(page.locator('.chip[data-scene=trip]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#scene .dcard').first()).toContainText('Карпати');
+  await expect(page.locator('#scenename')).toHaveText('Поїздка');
+  // Вкладки з фічами: клік і стрілки, справжні скриншоти завантажуються.
+  await page.locator('#tab-marker').click();
+  await expect(page.locator('#panel-marker')).toBeVisible();
+  await expect(page.locator('#panel-plan')).toBeHidden();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#tab-images')).toBeFocused();
+  await expect(page.locator('#panel-images')).toBeVisible();
+  const img = page.locator('#panel-images img.shot-light');
+  await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth)).toBe(2160);
   await page.locator('#faq summary').first().click();
   await expect(page.locator('#faq details').first()).toHaveAttribute('open', '');
   expect(errors).toEqual([]);
