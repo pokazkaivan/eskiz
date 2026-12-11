@@ -6,7 +6,7 @@ import '../shared/base.css';
 import './landing.css';
 import { initControls } from './controls.js';
 
-initControls();
+initControls({ theme: false }); // лендінг лише світлий
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

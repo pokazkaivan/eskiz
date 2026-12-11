@@ -24,10 +24,6 @@ const ICON = {
   export: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/>',
 };
 const ic = (k) => `<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg></span>`;
-const THEME = {
-  en: { system: 'System theme', light: 'Light theme', dark: 'Dark theme', group: 'Theme' },
-  uk: { system: 'Системна тема', light: 'Світла тема', dark: 'Темна тема', group: 'Тема' },
-};
 
 const T = {
   en: {
@@ -203,9 +199,9 @@ function storyHTML(S) {
 
 function page(L) {
   L = typo(L, L.lang);
-  const th = THEME[L.lang], scenes = SCENES[L.lang], first = Object.keys(scenes)[0];
-  const shot = (id, alt, eager) => ['light', 'dark'].map((m) =>
-    `<img class="shot-${m}" src="/landing/${id}-${L.lang}-${m}.webp" width="2160" height="1320" alt="${m === 'light' ? alt : ''}"${m === 'dark' ? ' aria-hidden="true"' : ''} loading="${eager ? 'eager' : 'lazy'}" decoding="async">`).join('');
+  const scenes = SCENES[L.lang], first = Object.keys(scenes)[0];
+  // Лендінг лише світлий: показуємо тільки світлі скриншоти.
+  const shot = (id, alt, eager) => `<img class="shot-light" src="/landing/${id}-${L.lang}-light.webp" width="2160" height="1320" alt="${alt}" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
   const tabs = L.tabs.map((t, i) => `<button type="button" role="tab" id="tab-${t.id}" aria-controls="panel-${t.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}"><span>${t.tab}</span><i class="prog" aria-hidden="true"></i></button>`).join('');
   const panels = L.tabs.map((t, i) => `
     <div class="panel" role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}"${i ? ' hidden' : ''}>
@@ -217,7 +213,7 @@ function page(L) {
   const toolIds = ['select', 'card', 'marker', 'eraser'];
   const INKC = [['k', '#17171a'], ['o', '#ff8a3d'], ['p', '#ff5f9e'], ['b', '#2f8fff'], ['g', '#2fb355'], ['v', '#8b6cff']];
   return `<!DOCTYPE html>
-<html lang="${L.lang}">
+<html lang="${L.lang}" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -235,12 +231,11 @@ function page(L) {
 <meta property="og:image" content="%VITE_SITE_URL%/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preload" as="image" href="/landing/plan-${L.lang}-light.webp" media="(prefers-color-scheme: light)">
+<link rel="preload" as="image" href="/landing/plan-${L.lang}-light.webp">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"${L.name}","applicationCategory":"ProductivityApplication","operatingSystem":"Web","inLanguage":"${L.lang}","offers":{"@type":"Offer","price":"0","priceCurrency":"${L.currency}"},"description":"${L.ld}"}</script>
 </head>
 <body class="landing">
@@ -248,7 +243,7 @@ function page(L) {
 <header class="nav">
   <a class="brand" href="${L.home}" aria-label="${L.homeAria}">${LOGO}${L.name}</a>
   <nav class="links" aria-label="${L.navAria}">${L.nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>
-  <div class="nav-tools"><div class="seg" role="radiogroup" aria-label="${th.group}"><button type="button" role="radio" aria-checked="false" data-theme="system" title="${th.system}" aria-label="${th.system}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button><button type="button" role="radio" aria-checked="false" data-theme="light" title="${th.light}" aria-label="${th.light}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button type="button" role="radio" aria-checked="false" data-theme="dark" title="${th.dark}" aria-label="${th.dark}"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div><nav class="seg" aria-label="${L.langAria}">${L.lang === 'en' ? `<a href="/" hreflang="en" lang="en" data-lang="en" class="on" aria-current="page">EN</a><a href="/uk/" hreflang="uk" lang="uk" data-lang="uk">УК</a>` : `<a href="/" hreflang="en" lang="en" data-lang="en">EN</a><a href="/uk/" hreflang="uk" lang="uk" data-lang="uk" class="on" aria-current="page">УК</a>`}</nav></div>
+  <div class="nav-tools"><nav class="seg" aria-label="${L.langAria}">${L.lang === 'en' ? `<a href="/" hreflang="en" lang="en" data-lang="en" class="on" aria-current="page">EN</a><a href="/uk/" hreflang="uk" lang="uk" data-lang="uk">УК</a>` : `<a href="/" hreflang="en" lang="en" data-lang="en">EN</a><a href="/uk/" hreflang="uk" lang="uk" data-lang="uk" class="on" aria-current="page">УК</a>`}</nav></div>
   <div class="nav-cta"><a class="btn ghost" href="/app/#signin">${L.signin}</a><a class="btn pri" href="/app/#signup">${L.getStarted}</a></div>
 </header>
 

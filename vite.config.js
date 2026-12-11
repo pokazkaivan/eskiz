@@ -62,7 +62,9 @@ export default defineConfig(({ mode }) => {
       configResolved(c) { outDir = c.build.outDir; },
       transformIndexHtml(html, ctx) {
         const page = pageOf(ctx.path || ctx.filename || '');
-        let head = THEME_JS + '\n' + (page === '/' ? LANG_JS + '\n' : '') + alternates(page);
+        // Лендінг (/ і /uk/) завжди світлий — збережену тему не застосовуємо.
+        const landing = page === '/' || page === '/uk/';
+        let head = (landing ? '' : THEME_JS + '\n') + (page === '/' ? LANG_JS + '\n' : '') + alternates(page);
         if (!indexable && !/name="robots"/.test(html)) head += '<meta name="robots" content="noindex, nofollow">\n';
         return html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + head);
       },

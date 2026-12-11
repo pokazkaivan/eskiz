@@ -39,22 +39,28 @@ test('український браузер: перенаправлення на
   await d.close();
 });
 
-test('тема на лендінгу: застосовується одразу й зберігається між сторінками', async ({ browser, server }) => {
-  const d = await device(browser, server, { locale: 'en-US' });
+test('лендінг завжди світлий, тема на інших сторінках застосовується й зберігається', async ({ browser, server }) => {
+  const d = await device(browser, server, { locale: 'en-US', colorScheme: 'dark' });
   const p = d.page;
+  // Лендінг: перемикача немає, і навіть у темній системі він світлий.
   await p.goto('/');
-  await expect(p.locator('.nav-tools [data-theme=system]')).toHaveAttribute('aria-checked', 'true');
+  await expect(p.locator('.nav-tools [data-theme]')).toHaveCount(0);
+  await expect(p.locator('html')).toHaveAttribute('data-theme', 'light');
+  const light = () => p.evaluate(() => ({ scheme: getComputedStyle(document.documentElement).colorScheme, bg: getComputedStyle(document.body).backgroundColor }));
+  expect(await light()).toEqual({ scheme: 'light', bg: expect.not.stringMatching(/18, 18, 20/) });
+  await expect(p.locator('img.shot-dark')).toHaveCount(0);
+  // Документи: тема як і була — вибір темної діє й переходить у застосунок.
+  await p.goto('/privacy/');
   await p.click('.nav-tools [data-theme=dark]');
   await expect(p.locator('html')).toHaveAttribute('data-theme', 'dark');
-  const bg = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(18, 18, 20)');
-  await p.goto('/privacy/');
-  await expect(p.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(p.locator('.nav-tools [data-theme=dark]')).toHaveAttribute('aria-checked', 'true');
+  expect(await p.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(18, 18, 20)');
   await p.goto('/app/#guest');
   await expect(p.locator('html')).toHaveAttribute('data-theme', 'dark');
-  
   await expect(p.locator('#undo')).toHaveAttribute('aria-label', 'Undo');
+  // Збережена темна тема не впливає на лендінг.
+  await p.goto('/uk/');
+  await expect(p.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await light()).toEqual({ scheme: 'light', bg: expect.not.stringMatching(/18, 18, 20/) });
   await d.close();
 });
 
